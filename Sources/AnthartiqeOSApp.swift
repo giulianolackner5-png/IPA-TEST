@@ -10,7 +10,6 @@ struct AnthartiqeOSApp: App {
 }
 
 struct ContentView: View {
-    // ⚠️ REMPLACEZ PAR VOTRE PSEUDO ET NOM DE DÉPÔT GITHUB :
     let githubRepo = "giulianolackner5-png/IPA-TEST"
     
     @State private var updateAvailable = false
@@ -87,7 +86,6 @@ struct ContentView: View {
                     self.latestVersion = cleanTag
                     self.releaseNotes = json["body"] as? String ?? ""
                     
-                    // Récupère le lien direct du .ipa s'il est attaché à la Release, sinon la page web
                     if let assets = json["assets"] as? [[String: Any]],
                        let firstAsset = assets.first(where: { ($0["name"] as? String)?.hasSuffix(".ipa") == true }),
                        let assetURL = firstAsset["browser_download_url"] as? String {
