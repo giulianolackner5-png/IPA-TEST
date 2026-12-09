@@ -575,7 +575,7 @@ struct MinimalChipToggle: View {
 struct HiddenVolumeBridge: UIViewRepresentable {
     func makeUIView(context: Context) -> MPVolumeView {
         let view = MPVolumeView(frame: .zero)
-        view.showsRouteButton = false
+        view.showsVolumeSlider = false
         return view
     }
     func updateUIView(_ uiView: MPVolumeView, context: Context) {}
