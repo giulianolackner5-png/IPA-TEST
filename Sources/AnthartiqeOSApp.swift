@@ -8,250 +8,170 @@ import UniformTypeIdentifiers
 struct AnthartiqeOSApp: App {
     var body: some Scene {
         WindowGroup {
-            AnthartiqePhoneExperience()
+            AnthartiqeAtelierOS()
                 .preferredColorScheme(.dark)
         }
     }
 }
 
-// MARK: - Thèmes de Fond d'Écran Dynamique
-enum FrostWallpaper: String, CaseIterable, Identifiable {
-    case aurora = "Aurore Boréale"
-    case glacier = "Glacier Solaire"
-    case neon = "Néon Cyber"
-    case sunset = "Horizon Polaire"
-
-    var id: String { rawValue }
-
-    var gradientColors: [Color] {
-        switch self {
-        case .aurora:
-            return [
-                Color(red: 0.04, green: 0.16, blue: 0.34),
-                Color(red: 0.06, green: 0.38, blue: 0.48),
-                Color(red: 0.18, green: 0.12, blue: 0.42)
-            ]
-        case .glacier:
-            return [
-                Color(red: 0.07, green: 0.25, blue: 0.52),
-                Color(red: 0.14, green: 0.56, blue: 0.72),
-                Color(red: 0.42, green: 0.78, blue: 0.92)
-            ]
-        case .neon:
-            return [
-                Color(red: 0.16, green: 0.05, blue: 0.36),
-                Color(red: 0.44, green: 0.08, blue: 0.48),
-                Color(red: 0.06, green: 0.32, blue: 0.58)
-            ]
-        case .sunset:
-            return [
-                Color(red: 0.22, green: 0.09, blue: 0.34),
-                Color(red: 0.65, green: 0.22, blue: 0.38),
-                Color(red: 0.92, green: 0.48, blue: 0.26)
-            ]
-        }
-    }
-
-    var orbColors: (Color, Color, Color) {
-        switch self {
-        case .aurora:
-            return (.cyan, .mint, .indigo)
-        case .glacier:
-            return (.white, .cyan, .blue)
-        case .neon:
-            return (.pink, .purple, .cyan)
-        case .sunset:
-            return (.orange, .pink, .yellow)
-        }
-    }
-}
-
 // MARK: - Modèle d'Application
-struct AnthartiqeAppItem: Identifiable, Hashable {
+struct AtelierAppItem: Identifiable, Hashable {
     let id: String
     let name: String
-    let subtitle: String
     let icon: String
-    let gradient: [Color]
+    let tint: Color
     let packageType: String
 }
 
-// MARK: - Expérience Complète Anthartiqe OS
-struct AnthartiqePhoneExperience: View {
-    @State private var selectedWallpaper: FrostWallpaper = .aurora
+// MARK: - Coquille Anthartiqe OS (Design Minimaliste & Raffiné)
+struct AnthartiqeAtelierOS: View {
     @State private var isLocked = false
     @State private var isPoweredOff = false
-    @State private var showPowerMenu = false
-    @State private var showControlCenter = false
-    @State private var activeApp: AnthartiqeAppItem? = nil
+    @State private var showPowerSlider = false
+    @State private var showControlPanel = false
+    @State private var activeApp: AtelierAppItem? = nil
 
-    @State private var systemVolume: Float = 0.6
+    @State private var volume: Float = 0.5
     @State private var showVolumeHUD = false
-    @State private var volumeHUDTask: Task<Void, Never>? = nil
+    @State private var volumeTask: Task<Void, Never>? = nil
 
-    @State private var brightnessLevel: Double = 1.0
-    @State private var wifiEnabled = true
-    @State private var bluetoothEnabled = true
-    @State private var airplaneMode = false
-    @State private var isPlayingMusic = true
+    @State private var brightness: Double = 1.0
+    @State private var wifiOn = true
+    @State private var bluetoothOn = true
+    @State private var airplaneOn = false
 
-    @State private var installedPackages: [AnthartiqeAppItem] = [
-        AnthartiqeAppItem(id: "system", name: "Système", subtitle: "OTA & Réglages", icon: "snowflake", gradient: [.cyan, .blue], packageType: "core.aos"),
-        AnthartiqeAppItem(id: "browser", name: "Safari", subtitle: "Web rapide", icon: "safari.fill", gradient: [.blue, .indigo], packageType: "net.aos"),
-        AnthartiqeAppItem(id: "notes", name: "Notes", subtitle: "Blocs & idées", icon: "note.text", gradient: [.yellow, .orange], packageType: "doc.aos"),
-        AnthartiqeAppItem(id: "terminal", name: "Terminal", subtitle: "Console OS", icon: "terminal.fill", gradient: [.green, .mint], packageType: "sys.aos"),
-        AnthartiqeAppItem(id: "calc", name: "Calcul", subtitle: "Calculatrice", icon: "plus.forwardslash.minus", gradient: [.orange, .red], packageType: "tool.aos"),
-        AnthartiqeAppItem(id: "apk", name: "Paquets", subtitle: "Sandbox APK", icon: "shippingbox.fill", gradient: [.purple, .pink], packageType: "sandbox.apk")
+    @State private var apps: [AtelierAppItem] = [
+        AtelierAppItem(id: "system", name: "Système", icon: "snowflake", tint: .cyan, packageType: "core.aos"),
+        AtelierAppItem(id: "orbit", name: "Orbit", icon: "circle.dotted", tint: .mint, packageType: "game.aos"),
+        AtelierAppItem(id: "browser", name: "Web", icon: "safari", tint: .white, packageType: "net.aos"),
+        AtelierAppItem(id: "notes", name: "Notes", icon: "note.text", tint: .cyan, packageType: "doc.aos"),
+        AtelierAppItem(id: "terminal", name: "Shell", icon: "terminal", tint: .mint, packageType: "sys.aos"),
+        AtelierAppItem(id: "calc", name: "Calcul", icon: "equal", tint: .white, packageType: "tool.aos"),
+        AtelierAppItem(id: "apk", name: "Paquets", icon: "shippingbox", tint: .cyan, packageType: "sandbox.apk")
     ]
 
     var body: some View {
         ZStack {
-            // Fond d'écran vivant et coloré
-            AnimatedLivingWallpaper(wallpaper: selectedWallpaper)
+            VelvetCanvasBackground()
 
             if isPoweredOff {
-                PoweredOffScreen {
-                    withAnimation(.spring(response: 0.6, dampingFraction: 0.85)) {
+                CleanPowerOffView {
+                    withAnimation(.easeInOut(duration: 0.45)) {
                         isPoweredOff = false
                         isLocked = true
                     }
                 }
             } else {
                 VStack(spacing: 0) {
-                    // Dynamic Island Interactive
-                    DynamicIslandBar(
+                    TopMinimalBar(
                         activeApp: activeApp,
-                        isPlayingMusic: isPlayingMusic,
-                        wifiEnabled: wifiEnabled,
-                        airplaneMode: airplaneMode,
-                        isExpanded: $showControlCenter
+                        wifiOn: wifiOn,
+                        airplaneOn: airplaneOn,
+                        showControlPanel: $showControlPanel
                     )
-                    .padding(.top, 6)
-                    .padding(.bottom, 6)
 
-                    // Contenu Principal
-                    if let app = activeApp {
-                        OpenedAppWindow(
-                            app: app,
-                            selectedWallpaper: $selectedWallpaper,
-                            wifiEnabled: $wifiEnabled,
-                            bluetoothEnabled: $bluetoothEnabled,
-                            airplaneMode: $airplaneMode,
-                            systemVolume: $systemVolume,
-                            brightnessLevel: $brightnessLevel,
-                            installedPackages: $installedPackages,
-                            onClose: {
-                                withAnimation(.spring(response: 0.4, dampingFraction: 0.84)) {
+                    if let current = activeApp {
+                        MinimalAppHost(
+                            app: current,
+                            wifiOn: $wifiOn,
+                            bluetoothOn: $bluetoothOn,
+                            airplaneOn: $airplaneOn,
+                            volume: $volume,
+                            brightness: $brightness,
+                            apps: $apps,
+                            onDismiss: {
+                                withAnimation(.spring(response: 0.36, dampingFraction: 0.86)) {
                                     activeApp = nil
                                 }
                             },
-                            onLock: lockPhone,
-                            onPowerMenu: {
-                                withAnimation(.spring()) { showPowerMenu = true }
+                            onLock: lockScreen,
+                            onPower: {
+                                withAnimation(.easeOut(duration: 0.25)) { showPowerSlider = true }
                             }
                         )
-                        .transition(.asymmetric(
-                            insertion: .scale(scale: 0.9).combined(with: .opacity),
-                            removal: .scale(scale: 0.94).combined(with: .opacity)
-                        ))
+                        .transition(.opacity.combined(with: .scale(scale: 0.97)))
                     } else {
-                        iPhoneHomeScreen(
-                            apps: installedPackages,
-                            selectedWallpaper: $selectedWallpaper,
-                            isPlayingMusic: $isPlayingMusic,
-                            onOpenApp: { selected in
-                                withAnimation(.spring(response: 0.42, dampingFraction: 0.82)) {
+                        MinimalHomeView(
+                            apps: apps,
+                            wifiOn: wifiOn,
+                            airplaneOn: airplaneOn,
+                            onSelect: { selected in
+                                withAnimation(.spring(response: 0.36, dampingFraction: 0.86)) {
                                     activeApp = selected
-                                    showControlCenter = false
+                                    showControlPanel = false
                                 }
                             },
-                            onOpenControlCenter: {
-                                withAnimation(.spring(response: 0.4, dampingFraction: 0.82)) {
-                                    showControlCenter = true
+                            onOpenControl: {
+                                withAnimation(.spring(response: 0.32, dampingFraction: 0.86)) {
+                                    showControlPanel = true
                                 }
                             }
                         )
                     }
 
-                    // Dock Flottant style iPhone + Barre Gestuelle
-                    if activeApp == nil {
-                        FloatingiPhoneDock(
-                            apps: Array(installedPackages.prefix(4)),
-                            onOpenApp: { selected in
-                                withAnimation(.spring(response: 0.42, dampingFraction: 0.82)) {
-                                    activeApp = selected
-                                }
-                            }
-                        )
-                        .padding(.horizontal, 16)
-                        .padding(.bottom, 4)
-                    }
-
-                    HomeGestureBar(
-                        hasActiveApp: activeApp != nil,
+                    BottomGesturePill(
+                        hasApp: activeApp != nil,
                         onHome: {
-                            withAnimation(.spring(response: 0.38, dampingFraction: 0.82)) {
+                            withAnimation(.spring(response: 0.34, dampingFraction: 0.86)) {
                                 activeApp = nil
-                                showControlCenter = false
+                                showControlPanel = false
                             }
                         },
-                        onPowerMenu: {
-                            withAnimation(.spring()) {
-                                showPowerMenu = true
+                        onPower: {
+                            withAnimation(.easeOut(duration: 0.25)) {
+                                showPowerSlider = true
                             }
                         }
                     )
                 }
                 .overlay(
                     Color.black
-                        .opacity(max(0, min(0.72, 1.0 - brightnessLevel)))
+                        .opacity(max(0, min(0.75, 1.0 - brightness)))
                         .allowsHitTesting(false)
                 )
 
-                // Boutons matériels latéraux (Volume + / - et Power)
-                HardwareSideControls(
-                    volume: systemVolume,
-                    showVolumeHUD: showVolumeHUD,
-                    onVolumeUp: { adjustVolume(by: 0.1) },
-                    onVolumeDown: { adjustVolume(by: -0.1) },
-                    onPowerShort: lockPhone,
-                    onPowerLong: {
-                        withAnimation(.spring()) { showPowerMenu = true }
+                SidePhysicalButtons(
+                    volume: volume,
+                    showHUD: showVolumeHUD,
+                    onVolUp: { changeVolume(by: 0.1) },
+                    onVolDown: { changeVolume(by: -0.1) },
+                    onPowerTap: lockScreen,
+                    onPowerHold: {
+                        withAnimation(.easeOut(duration: 0.25)) { showPowerSlider = true }
                     }
                 )
 
-                // Centre de contrôle
-                if showControlCenter {
-                    FrostControlCenter(
-                        selectedWallpaper: $selectedWallpaper,
-                        wifiEnabled: $wifiEnabled,
-                        bluetoothEnabled: $bluetoothEnabled,
-                        airplaneMode: $airplaneMode,
-                        systemVolume: $systemVolume,
-                        brightnessLevel: $brightnessLevel,
+                if showControlPanel {
+                    MinimalControlSheet(
+                        wifiOn: $wifiOn,
+                        bluetoothOn: $bluetoothOn,
+                        airplaneOn: $airplaneOn,
+                        volume: $volume,
+                        brightness: $brightness,
                         onClose: {
-                            withAnimation(.spring()) { showControlCenter = false }
+                            withAnimation(.spring(response: 0.32, dampingFraction: 0.86)) {
+                                showControlPanel = false
+                            }
                         },
-                        onLock: lockPhone,
-                        onPowerMenu: {
-                            withAnimation(.spring()) {
-                                showControlCenter = false
-                                showPowerMenu = true
+                        onLock: lockScreen,
+                        onPower: {
+                            withAnimation(.easeOut(duration: 0.25)) {
+                                showControlPanel = false
+                                showPowerSlider = true
                             }
                         }
                     )
-                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .transition(.opacity.combined(with: .move(edge: .top)))
                 }
 
-                // Menu "Glisser pour éteindre"
-                if showPowerMenu {
-                    SlideToPowerOffOverlay(
+                if showPowerSlider {
+                    SlidePowerOffSheet(
                         onCancel: {
-                            withAnimation(.spring()) { showPowerMenu = false }
+                            withAnimation(.easeOut(duration: 0.2)) { showPowerSlider = false }
                         },
-                        onConfirmPowerOff: {
+                        onPowerOff: {
                             withAnimation(.easeInOut(duration: 0.35)) {
-                                showPowerMenu = false
+                                showPowerSlider = false
                                 activeApp = nil
                                 isLocked = false
                                 isPoweredOff = true
@@ -261,19 +181,15 @@ struct AnthartiqePhoneExperience: View {
                     .transition(.opacity)
                 }
 
-                // Écran de verrouillage
                 if isLocked {
-                    FrostLockScreen(
-                        wallpaper: selectedWallpaper,
+                    MinimalLockView(
                         onUnlock: {
-                            withAnimation(.spring(response: 0.45, dampingFraction: 0.85)) {
-                                isLocked = false
-                            }
+                            withAnimation(.easeOut(duration: 0.3)) { isLocked = false }
                         },
-                        onPowerMenu: {
-                            withAnimation(.spring()) {
+                        onPower: {
+                            withAnimation(.easeOut(duration: 0.25)) {
                                 isLocked = false
-                                showPowerMenu = true
+                                showPowerSlider = true
                             }
                         }
                     )
@@ -285,26 +201,26 @@ struct AnthartiqePhoneExperience: View {
             let session = AVAudioSession.sharedInstance()
             try? session.setCategory(.ambient, mode: .default)
             try? session.setActive(true)
-            systemVolume = session.outputVolume
+            volume = session.outputVolume
         }
     }
 
-    private func lockPhone() {
-        withAnimation(.spring(response: 0.35, dampingFraction: 0.88)) {
-            showControlCenter = false
-            showPowerMenu = false
+    private func lockScreen() {
+        withAnimation(.easeOut(duration: 0.25)) {
+            showControlPanel = false
+            showPowerSlider = false
             isLocked = true
         }
     }
 
-    private func adjustVolume(by delta: Float) {
-        systemVolume = min(1.0, max(0.0, systemVolume + delta))
-        withAnimation(.spring(response: 0.25, dampingFraction: 0.8)) {
+    private func changeVolume(by delta: Float) {
+        volume = min(1.0, max(0.0, volume + delta))
+        withAnimation(.easeOut(duration: 0.18)) {
             showVolumeHUD = true
         }
-        volumeHUDTask?.cancel()
-        volumeHUDTask = Task {
-            try? await Task.sleep(nanoseconds: 1_600_000_000)
+        volumeTask?.cancel()
+        volumeTask = Task {
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
             if !Task.isCancelled {
                 await MainActor.run {
                     withAnimation(.easeOut(duration: 0.25)) {
@@ -316,529 +232,373 @@ struct AnthartiqePhoneExperience: View {
     }
 }
 
-// MARK: - Fond d'écran Vivant Animé (Fini l'écran noir !)
-struct AnimatedLivingWallpaper: View {
-    let wallpaper: FrostWallpaper
-    @State private var animateOrbs = false
-
+// MARK: - Fond Velours Sombre Raffiné
+struct VelvetCanvasBackground: View {
     var body: some View {
         ZStack {
-            LinearGradient(
-                colors: wallpaper.gradientColors,
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
+            Color(red: 0.045, green: 0.055, blue: 0.075)
+                .ignoresSafeArea()
+
+            RadialGradient(
+                colors: [
+                    Color.cyan.opacity(0.11),
+                    Color.clear
+                ],
+                center: .top,
+                startRadius: 10,
+                endRadius: 420
             )
             .ignoresSafeArea()
-
-            Circle()
-                .fill(wallpaper.orbColors.0.opacity(0.45))
-                .frame(width: 310, height: 310)
-                .blur(radius: 70)
-                .offset(x: animateOrbs ? -80 : -140, y: animateOrbs ? -200 : -270)
-
-            Circle()
-                .fill(wallpaper.orbColors.1.opacity(0.40))
-                .frame(width: 330, height: 330)
-                .blur(radius: 80)
-                .offset(x: animateOrbs ? 110 : 160, y: animateOrbs ? 40 : 120)
-
-            Circle()
-                .fill(wallpaper.orbColors.2.opacity(0.42))
-                .frame(width: 280, height: 280)
-                .blur(radius: 75)
-                .offset(x: animateOrbs ? -60 : 20, y: animateOrbs ? 240 : 180)
-        }
-        .onAppear {
-            withAnimation(.easeInOut(duration: 7).repeatForever(autoreverses: true)) {
-                animateOrbs = true
-            }
         }
     }
 }
 
-// MARK: - Dynamic Island Interactive
-struct DynamicIslandBar: View {
-    let activeApp: AnthartiqeAppItem?
-    let isPlayingMusic: Bool
-    let wifiEnabled: Bool
-    let airplaneMode: Bool
-    @Binding var isExpanded: Bool
+// MARK: - Barre Supérieure
+struct TopMinimalBar: View {
+    let activeApp: AtelierAppItem?
+    let wifiOn: Bool
+    let airplaneOn: Bool
+    @Binding var showControlPanel: Bool
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack {
             Text(Date.now, format: .dateTime.hour().minute())
-                .font(.caption.bold())
-                .foregroundColor(.white)
-                .frame(width: 48, alignment: .leading)
+                .font(.system(.caption, design: .monospaced).weight(.medium))
+                .foregroundColor(.white.opacity(0.85))
 
             Spacer()
 
             Button {
-                withAnimation(.spring(response: 0.35, dampingFraction: 0.78)) {
-                    isExpanded.toggle()
+                withAnimation(.spring(response: 0.32, dampingFraction: 0.86)) {
+                    showControlPanel.toggle()
                 }
             } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: activeApp?.icon ?? "snowflake")
-                        .font(.caption.bold())
-                        .foregroundColor(.cyan)
-
-                    Text(activeApp?.name ?? "Anthartiqe OS")
-                        .font(.caption2.bold())
-                        .foregroundColor(.white)
-                        .lineLimit(1)
-
-                    if isPlayingMusic {
-                        Image(systemName: "waveform")
-                            .font(.caption2)
-                            .foregroundColor(.mint)
-                    }
+                HStack(spacing: 6) {
+                    Circle()
+                        .fill(activeApp?.tint ?? .cyan)
+                        .frame(width: 6, height: 6)
+                    Text(activeApp?.name.uppercased() ?? "ANTHARTIQE")
+                        .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                        .tracking(1.2)
+                        .foregroundColor(.white.opacity(0.9))
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
-                .background(Color.black.opacity(0.86))
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(Color.white.opacity(0.06))
                 .clipShape(Capsule())
-                .overlay(
-                    Capsule()
-                        .stroke(Color.white.opacity(0.25), lineWidth: 1)
-                )
-                .shadow(color: .black.opacity(0.35), radius: 10, y: 4)
+                .overlay(Capsule().stroke(Color.white.opacity(0.1), lineWidth: 1))
             }
 
             Spacer()
 
-            HStack(spacing: 6) {
-                if airplaneMode {
+            HStack(spacing: 8) {
+                if airplaneOn {
                     Image(systemName: "airplane")
-                } else if wifiEnabled {
-                    Image(systemName: "wifi")
                 } else {
-                    Image(systemName: "wifi.slash")
+                    Image(systemName: wifiOn ? "wifi" : "wifi.slash")
+                        .foregroundColor(wifiOn ? .white.opacity(0.85) : .white.opacity(0.35))
                 }
                 Image(systemName: "battery.100")
+                    .foregroundColor(.white.opacity(0.85))
             }
-            .font(.caption2.bold())
-            .foregroundColor(.white)
-            .frame(width: 48, alignment: .trailing)
+            .font(.caption2)
         }
-        .padding(.horizontal, 18)
+        .padding(.horizontal, 20)
+        .padding(.top, 8)
+        .padding(.bottom, 10)
     }
 }
 
-// MARK: - Écran d'accueil style iPhone avec Widgets Vivants + Grille d'Apps
-struct iPhoneHomeScreen: View {
-    let apps: [AnthartiqeAppItem]
-    @Binding var selectedWallpaper: FrostWallpaper
-    @Binding var isPlayingMusic: Bool
-    let onOpenApp: (AnthartiqeAppItem) -> Void
-    let onOpenControlCenter: () -> Void
+// MARK: - Écran d'Accueil Épuré
+struct MinimalHomeView: View {
+    let apps: [AtelierAppItem]
+    let wifiOn: Bool
+    let airplaneOn: Bool
+    let onSelect: (AtelierAppItem) -> Void
+    let onOpenControl: () -> Void
+
+    @State private var battery: Float = -1.0
 
     let columns = [
-        GridItem(.flexible(), spacing: 16),
-        GridItem(.flexible(), spacing: 16),
-        GridItem(.flexible(), spacing: 16)
+        GridItem(.flexible(), spacing: 14),
+        GridItem(.flexible(), spacing: 14),
+        GridItem(.flexible(), spacing: 14)
     ]
+
+    var batteryLabel: String {
+        battery < 0 ? "100%" : "\(Int(battery * 100))%"
+    }
 
     var body: some View {
         ScrollView(showsIndicators: false) {
-            VStack(spacing: 18) {
-                // Rangée de Widgets interactifs (Horloge/Météo + Lecteur Musique)
-                HStack(spacing: 14) {
-                    // Widget Météo & Horloge Polaire
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack {
-                            Image(systemName: "snowflake")
-                                .foregroundColor(.cyan)
-                            Text("Pôle Nord")
-                                .font(.caption2.bold())
-                                .foregroundColor(.white.opacity(0.8))
-                            Spacer()
-                        }
+            VStack(alignment: .leading, spacing: 24) {
+                // En-tête discret + Horloge
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(Date.now, format: .dateTime.weekday(.wide).day().month())
+                        .font(.caption)
+                        .foregroundColor(.white.opacity(0.5))
+                    Text(Date.now, format: .dateTime.hour().minute())
+                        .font(.system(size: 46, weight: .light, design: .rounded))
+                        .foregroundColor(.white)
+                }
+                .padding(.top, 6)
 
-                        Text("-4°")
-                            .font(.system(size: 34, weight: .bold))
-                            .foregroundColor(.white)
-
-                        Text("Aurore claire • \(Date.now, format: .dateTime.day().month())")
-                            .font(.caption2)
-                            .foregroundColor(.white.opacity(0.75))
-                            .lineLimit(1)
-                    }
-                    .padding(14)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(.ultraThinMaterial)
-                    .clipShape(RoundedRectangle(cornerRadius: 24))
-                    .overlay(RoundedRectangle(cornerRadius: 24).stroke(Color.white.opacity(0.25), lineWidth: 1))
-
-                    // Widget Lecteur Audio Anthartiqe
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack {
-                            RoundedRectangle(cornerRadius: 8)
-                                .fill(LinearGradient(colors: [.cyan, .purple], startPoint: .topLeading, endPoint: .bottomTrailing))
-                                .frame(width: 30, height: 30)
-                                .overlay(Image(systemName: "music.note").font(.caption).foregroundColor(.white))
-
-                            Spacer()
-
-                            Button {
-                                withAnimation(.spring()) {
-                                    isPlayingMusic.toggle()
-                                }
-                            } label: {
-                                Image(systemName: isPlayingMusic ? "pause.circle.fill" : "play.circle.fill")
-                                    .font(.title2)
-                                    .foregroundColor(.white)
-                            }
-                        }
-
-                        Text("Glacial Synth")
-                            .font(.caption.bold())
-                            .foregroundColor(.white)
-                            .lineLimit(1)
-
-                        Text(isPlayingMusic ? "Lecture en cours" : "En pause")
-                            .font(.caption2)
+                // Barre d'état compacte sur une ligne
+                HStack {
+                    Label(batteryLabel, systemImage: "battery.100")
+                    Text("•").foregroundColor(.white.opacity(0.25))
+                    Label(airplaneOn ? "Avion" : (wifiOn ? "Connecté" : "Hors ligne"), systemImage: airplaneOn ? "airplane" : "wifi")
+                    Spacer()
+                    Button(action: onOpenControl) {
+                        Text("Contrôles")
+                            .font(.caption.weight(.medium))
                             .foregroundColor(.cyan)
                     }
-                    .padding(14)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(.ultraThinMaterial)
-                    .clipShape(RoundedRectangle(cornerRadius: 24))
-                    .overlay(RoundedRectangle(cornerRadius: 24).stroke(Color.white.opacity(0.25), lineWidth: 1))
                 }
+                .font(.caption)
+                .foregroundColor(.white.opacity(0.7))
+                .padding(.horizontal, 14)
+                .padding(.vertical, 11)
+                .background(Color.white.opacity(0.045))
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.white.opacity(0.08), lineWidth: 1))
 
-                // Sélecteur rapide de fond d'écran en direct
-                HStack(spacing: 8) {
-                    Image(systemName: "paintpalette.fill")
-                        .font(.caption)
-                        .foregroundColor(.white)
-
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
-                            ForEach(FrostWallpaper.allCases) { wp in
-                                Button {
-                                    withAnimation(.easeInOut(duration: 0.45)) {
-                                        selectedWallpaper = wp
-                                    }
-                                } label: {
-                                    Text(wp.rawValue)
-                                        .font(.caption2.bold())
-                                        .padding(.horizontal, 10)
-                                        .padding(.vertical, 6)
-                                        .background(selectedWallpaper == wp ? Color.white.opacity(0.32) : Color.white.opacity(0.10))
-                                        .foregroundColor(.white)
-                                        .clipShape(Capsule())
-                                }
-                            }
-                        }
-                    }
-
-                    Button(action: onOpenControlCenter) {
-                        Image(systemName: "slider.horizontal.3")
-                            .font(.caption.bold())
-                            .padding(8)
-                            .background(Color.white.opacity(0.18))
-                            .clipShape(Circle())
-                            .foregroundColor(.white)
-                    }
-                }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .background(.ultraThinMaterial)
-                .clipShape(Capsule())
-                .overlay(Capsule().stroke(Color.white.opacity(0.22), lineWidth: 1))
-
-                // Grille d'icônes iOS avec dégradés vibrants et ombre
-                LazyVGrid(columns: columns, spacing: 20) {
+                // Grille d'applications sobres
+                LazyVGrid(columns: columns, spacing: 14) {
                     ForEach(apps) { app in
                         Button {
-                            onOpenApp(app)
+                            onSelect(app)
                         } label: {
-                            VStack(spacing: 7) {
+                            VStack(spacing: 10) {
                                 ZStack {
-                                    RoundedRectangle(cornerRadius: 20, style: .continuous)
-                                        .fill(
-                                            LinearGradient(
-                                                colors: app.gradient,
-                                                startPoint: .topLeading,
-                                                endPoint: .bottomTrailing
-                                            )
-                                        )
-                                        .frame(width: 68, height: 68)
-                                        .shadow(color: app.gradient.first?.opacity(0.45) ?? .clear, radius: 10, y: 5)
+                                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                        .fill(Color.white.opacity(0.05))
+                                        .frame(height: 68)
                                         .overlay(
-                                            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                                                .stroke(Color.white.opacity(0.35), lineWidth: 1)
+                                            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                                .stroke(app.tint.opacity(0.28), lineWidth: 1)
                                         )
 
                                     Image(systemName: app.icon)
-                                        .font(.system(size: 28, weight: .semibold))
-                                        .foregroundColor(.white)
+                                        .font(.system(size: 22, weight: .regular))
+                                        .foregroundColor(app.tint)
                                 }
 
                                 Text(app.name)
                                     .font(.caption.weight(.medium))
-                                    .foregroundColor(.white)
-                                    .shadow(color: .black.opacity(0.5), radius: 2, y: 1)
+                                    .foregroundColor(.white.opacity(0.88))
                                     .lineLimit(1)
                             }
                         }
                     }
                 }
-                .padding(.top, 4)
             }
-            .padding(.horizontal, 18)
-            .padding(.top, 8)
-            .padding(.bottom, 16)
+            .padding(.horizontal, 20)
+            .padding(.bottom, 20)
+        }
+        .onAppear {
+            UIDevice.current.isBatteryMonitoringEnabled = true
+            battery = UIDevice.current.batteryLevel
         }
     }
 }
 
-// MARK: - Dock Flottant style iPhone
-struct FloatingiPhoneDock: View {
-    let apps: [AnthartiqeAppItem]
-    let onOpenApp: (AnthartiqeAppItem) -> Void
-
-    var body: some View {
-        HStack(spacing: 18) {
-            ForEach(apps) { app in
-                Button {
-                    onOpenApp(app)
-                } label: {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .fill(
-                                LinearGradient(
-                                    colors: app.gradient,
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                            )
-                            .frame(width: 54, height: 54)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                    .stroke(Color.white.opacity(0.35), lineWidth: 1)
-                            )
-
-                        Image(systemName: app.icon)
-                            .font(.title3.bold())
-                            .foregroundColor(.white)
-                    }
-                }
-            }
-        }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 12)
-        .background(.ultraThinMaterial)
-        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 28, style: .continuous)
-                .stroke(Color.white.opacity(0.28), lineWidth: 1)
-        )
-        .shadow(color: .black.opacity(0.3), radius: 14, y: 6)
-    }
-}
-
-// MARK: - Boutons Matériels Latéraux + HUD Volume
-struct HardwareSideControls: View {
+// MARK: - Boutons Latéraux + HUD Volume
+struct SidePhysicalButtons: View {
     let volume: Float
-    let showVolumeHUD: Bool
-    let onVolumeUp: () -> Void
-    let onVolumeDown: () -> Void
-    let onPowerShort: () -> Void
-    let onPowerLong: () -> Void
+    let showHUD: Bool
+    let onVolUp: () -> Void
+    let onVolDown: () -> Void
+    let onPowerTap: () -> Void
+    let onPowerHold: () -> Void
 
     var body: some View {
         HStack {
-            VStack(spacing: 10) {
-                Button(action: onVolumeUp) {
-                    RoundedRectangle(cornerRadius: 4)
-                        .fill(Color.white.opacity(0.35))
-                        .frame(width: 5, height: 42)
+            VStack(spacing: 8) {
+                Button(action: onVolUp) {
+                    Capsule()
+                        .fill(Color.white.opacity(0.22))
+                        .frame(width: 4, height: 36)
                 }
-                Button(action: onVolumeDown) {
-                    RoundedRectangle(cornerRadius: 4)
-                        .fill(Color.white.opacity(0.35))
-                        .frame(width: 5, height: 42)
+                Button(action: onVolDown) {
+                    Capsule()
+                        .fill(Color.white.opacity(0.22))
+                        .frame(width: 4, height: 36)
                 }
             }
-            .padding(.leading, 2)
+            .padding(.leading, 3)
 
-            if showVolumeHUD {
+            if showHUD {
                 VStack(spacing: 6) {
                     GeometryReader { geo in
                         ZStack(alignment: .bottom) {
-                            Capsule().fill(Color.white.opacity(0.2))
+                            Capsule().fill(Color.white.opacity(0.12))
                             Capsule()
-                                .fill(Color.white)
+                                .fill(Color.cyan)
                                 .frame(height: geo.size.height * CGFloat(volume))
                         }
                     }
-                    .frame(width: 10, height: 110)
+                    .frame(width: 6, height: 96)
 
-                    Image(systemName: volume == 0 ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                    Image(systemName: volume == 0 ? "speaker.slash" : "speaker.wave.2")
                         .font(.caption2)
-                        .foregroundColor(.white)
+                        .foregroundColor(.cyan)
                 }
                 .padding(.vertical, 10)
                 .padding(.horizontal, 8)
-                .background(.ultraThinMaterial)
+                .background(Color(red: 0.08, green: 0.1, blue: 0.14).opacity(0.95))
                 .clipShape(Capsule())
-                .overlay(Capsule().stroke(Color.white.opacity(0.28), lineWidth: 1))
-                .transition(.move(edge: .leading).combined(with: .opacity))
+                .overlay(Capsule().stroke(Color.white.opacity(0.12), lineWidth: 1))
+                .transition(.opacity)
             }
 
             Spacer()
 
-            RoundedRectangle(cornerRadius: 4)
-                .fill(Color.white.opacity(0.42))
-                .frame(width: 5, height: 64)
-                .padding(.trailing, 2)
-                .onTapGesture(perform: onPowerShort)
-                .onLongPressGesture(minimumDuration: 0.45, perform: onPowerLong)
+            Capsule()
+                .fill(Color.white.opacity(0.28))
+                .frame(width: 4, height: 56)
+                .padding(.trailing, 3)
+                .onTapGesture(perform: onPowerTap)
+                .onLongPressGesture(minimumDuration: 0.45, perform: onPowerHold)
         }
-        .offset(y: -80)
+        .offset(y: -70)
     }
 }
 
-// MARK: - Barre Gestuelle Inférieure
-struct HomeGestureBar: View {
-    let hasActiveApp: Bool
+// MARK: - Barre Gestuelle du Bas
+struct BottomGesturePill: View {
+    let hasApp: Bool
     let onHome: () -> Void
-    let onPowerMenu: () -> Void
+    let onPower: () -> Void
 
     var body: some View {
-        HStack(spacing: 24) {
-            Button(action: onPowerMenu) {
+        HStack {
+            Button(action: onPower) {
                 Image(systemName: "power")
-                    .font(.caption.bold())
-                    .foregroundColor(.white)
-                    .padding(8)
-                    .background(.ultraThinMaterial)
-                    .clipShape(Circle())
+                    .font(.caption)
+                    .foregroundColor(.white.opacity(0.55))
             }
+            .frame(width: 36)
+
+            Spacer()
 
             Button(action: onHome) {
                 Capsule()
-                    .fill(Color.white.opacity(hasActiveApp ? 0.9 : 0.55))
-                    .frame(width: 134, height: 5)
+                    .fill(hasApp ? Color.cyan : Color.white.opacity(0.32))
+                    .frame(width: 120, height: 4)
                     .padding(.vertical, 10)
             }
 
-            Color.clear.frame(width: 28, height: 28)
+            Spacer()
+
+            Color.clear.frame(width: 36, height: 20)
         }
-        .padding(.bottom, 2)
+        .padding(.horizontal, 20)
+        .padding(.bottom, 4)
     }
 }
 
-// MARK: - Centre de Contrôle
-struct FrostControlCenter: View {
-    @Binding var selectedWallpaper: FrostWallpaper
-    @Binding var wifiEnabled: Bool
-    @Binding var bluetoothEnabled: Bool
-    @Binding var airplaneMode: Bool
-    @Binding var systemVolume: Float
-    @Binding var brightnessLevel: Double
+// MARK: - Panneau de Contrôle
+struct MinimalControlSheet: View {
+    @Binding var wifiOn: Bool
+    @Binding var bluetoothOn: Bool
+    @Binding var airplaneOn: Bool
+    @Binding var volume: Float
+    @Binding var brightness: Double
     let onClose: () -> Void
     let onLock: () -> Void
-    let onPowerMenu: () -> Void
+    let onPower: () -> Void
 
     var body: some View {
         ZStack {
-            Color.black.opacity(0.45)
+            Color.black.opacity(0.65)
                 .ignoresSafeArea()
                 .onTapGesture(perform: onClose)
 
-            VStack(spacing: 16) {
+            VStack(spacing: 18) {
                 HStack {
-                    Label("Centre de contrôle", systemImage: "snowflake")
-                        .font(.headline)
-                        .foregroundColor(.white)
+                    Text("Contrôles")
+                        .font(.headline.weight(.medium))
                     Spacer()
-                    Button(action: onClose) {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.title3)
-                            .foregroundColor(.white.opacity(0.8))
-                    }
+                    Button("Fermer", action: onClose)
+                        .font(.subheadline)
+                        .foregroundColor(.cyan)
                 }
 
                 HStack(spacing: 10) {
-                    FrostToggleTile(title: "Avion", icon: "airplane", isOn: $airplaneMode, color: .orange)
-                    FrostToggleTile(title: "Wi-Fi", icon: "wifi", isOn: $wifiEnabled, color: .blue)
-                    FrostToggleTile(title: "Bluetooth", icon: "wave.3.right", isOn: $bluetoothEnabled, color: .cyan)
+                    MinimalChipToggle(title: "Avion", icon: "airplane", isOn: $airplaneOn)
+                    MinimalChipToggle(title: "Wi-Fi", icon: "wifi", isOn: $wifiOn)
+                    MinimalChipToggle(title: "Bluetooth", icon: "wave.3.right", isOn: $bluetoothOn)
                 }
 
                 VStack(alignment: .leading, spacing: 6) {
-                    Label("Volume : \(Int(systemVolume * 100))%", systemImage: "speaker.wave.2.fill")
+                    Text("Volume • \(Int(volume * 100))%")
                         .font(.caption)
-                    Slider(value: $systemVolume, in: 0...1)
-                        .tint(.white)
-                    HiddenSystemVolumeView()
+                        .foregroundColor(.white.opacity(0.7))
+                    Slider(value: $volume, in: 0...1)
+                        .tint(.cyan)
+                    HiddenVolumeBridge()
                         .frame(height: 1)
                         .opacity(0.01)
                 }
 
                 VStack(alignment: .leading, spacing: 6) {
-                    Label("Luminosité : \(Int(brightnessLevel * 100))%", systemImage: "sun.max.fill")
+                    Text("Luminosité • \(Int(brightness * 100))%")
                         .font(.caption)
-                    Slider(value: $brightnessLevel, in: 0.25...1.0)
-                        .tint(.yellow)
+                        .foregroundColor(.white.opacity(0.7))
+                    Slider(value: $brightness, in: 0.25...1.0)
+                        .tint(.white)
                 }
 
                 HStack(spacing: 12) {
-                    Button(action: onLock) {
-                        Label("Verrouiller", systemImage: "lock.fill")
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 10)
-                    }
-                    .background(Color.white.opacity(0.18))
-                    .clipShape(RoundedRectangle(cornerRadius: 14))
+                    Button("Verrouiller", action: onLock)
+                        .buttonStyle(.bordered)
+                        .tint(.white)
+                        .frame(maxWidth: .infinity)
 
-                    Button(action: onPowerMenu) {
-                        Label("Éteindre", systemImage: "power")
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 10)
-                    }
-                    .background(Color.red.opacity(0.35))
-                    .foregroundColor(.white)
-                    .clipShape(RoundedRectangle(cornerRadius: 14))
+                    Button("Éteindre", role: .destructive, action: onPower)
+                        .buttonStyle(.borderedProminent)
+                        .frame(maxWidth: .infinity)
                 }
             }
+            .padding(22)
+            .background(Color(red: 0.08, green: 0.10, blue: 0.14))
+            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(Color.white.opacity(0.12), lineWidth: 1))
             .padding(20)
-            .background(.ultraThinMaterial)
-            .clipShape(RoundedRectangle(cornerRadius: 28))
-            .overlay(RoundedRectangle(cornerRadius: 28).stroke(Color.white.opacity(0.28), lineWidth: 1))
-            .padding()
         }
     }
 }
 
-struct FrostToggleTile: View {
+struct MinimalChipToggle: View {
     let title: String
     let icon: String
     @Binding var isOn: Bool
-    let color: Color
 
     var body: some View {
         Button {
-            withAnimation(.spring()) { isOn.toggle() }
+            isOn.toggle()
         } label: {
             VStack(spacing: 6) {
                 Image(systemName: icon)
-                    .font(.title3)
+                    .font(.body)
                 Text(title)
-                    .font(.caption2.bold())
+                    .font(.caption2.weight(.medium))
             }
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 14)
-            .background(isOn ? color.opacity(0.65) : Color.white.opacity(0.12))
-            .foregroundColor(.white)
-            .clipShape(RoundedRectangle(cornerRadius: 16))
+            .padding(.vertical, 12)
+            .background(isOn ? Color.cyan.opacity(0.18) : Color.white.opacity(0.04))
+            .foregroundColor(isOn ? .cyan : .white.opacity(0.5))
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .stroke(isOn ? Color.cyan.opacity(0.4) : Color.white.opacity(0.08), lineWidth: 1)
+            )
         }
     }
 }
 
-struct HiddenSystemVolumeView: UIViewRepresentable {
+struct HiddenVolumeBridge: UIViewRepresentable {
     func makeUIView(context: Context) -> MPVolumeView {
         let view = MPVolumeView(frame: .zero)
         view.showsRouteButton = false
@@ -847,324 +607,359 @@ struct HiddenSystemVolumeView: UIViewRepresentable {
     func updateUIView(_ uiView: MPVolumeView, context: Context) {}
 }
 
-// MARK: - Glisser pour éteindre
-struct SlideToPowerOffOverlay: View {
+// MARK: - Glisser pour Éteindre
+struct SlidePowerOffSheet: View {
     let onCancel: () -> Void
-    let onConfirmPowerOff: () -> Void
-    @State private var dragOffset: CGFloat = 0
+    let onPowerOff: () -> Void
+    @State private var offsetX: CGFloat = 0
 
     var body: some View {
         ZStack {
-            Color.black.opacity(0.75)
+            Color.black.opacity(0.88)
                 .ignoresSafeArea()
 
-            VStack(spacing: 40) {
+            VStack(spacing: 36) {
                 Text("Anthartiqe OS")
-                    .font(.title3.bold())
-                    .foregroundColor(.white)
+                    .font(.headline.weight(.medium))
+                    .foregroundColor(.white.opacity(0.8))
 
                 ZStack(alignment: .leading) {
                     Capsule()
-                        .fill(.ultraThinMaterial)
-                        .frame(width: 270, height: 64)
+                        .fill(Color.white.opacity(0.08))
+                        .frame(width: 260, height: 60)
                         .overlay(
                             Text("glisser pour éteindre")
-                                .font(.subheadline)
-                                .foregroundColor(.white.opacity(0.85))
-                                .padding(.leading, 44)
+                                .font(.footnote)
+                                .foregroundColor(.white.opacity(0.6))
+                                .padding(.leading, 40)
                         )
 
                     Circle()
                         .fill(Color.red)
-                        .frame(width: 54, height: 54)
-                        .overlay(
-                            Image(systemName: "power")
-                                .font(.title3.bold())
-                                .foregroundColor(.white)
-                        )
+                        .frame(width: 50, height: 50)
+                        .overlay(Image(systemName: "power").foregroundColor(.white))
                         .padding(.leading, 5)
-                        .offset(x: dragOffset)
+                        .offset(x: offsetX)
                         .gesture(
                             DragGesture()
                                 .onChanged { value in
-                                    dragOffset = min(206, max(0, value.translation.width))
+                                    offsetX = min(200, max(0, value.translation.width))
                                 }
                                 .onEnded { _ in
-                                    if dragOffset > 175 {
-                                        onConfirmPowerOff()
+                                    if offsetX > 170 {
+                                        onPowerOff()
                                     } else {
-                                        withAnimation(.spring()) { dragOffset = 0 }
+                                        withAnimation(.spring()) { offsetX = 0 }
                                     }
                                 }
                         )
                 }
 
-                Button(action: onCancel) {
-                    VStack(spacing: 6) {
-                        Image(systemName: "xmark")
-                            .font(.title3)
-                            .padding(16)
-                            .background(.ultraThinMaterial)
-                            .clipShape(Circle())
-                        Text("Annuler")
-                            .font(.caption)
-                    }
-                    .foregroundColor(.white)
-                }
+                Button("Annuler", action: onCancel)
+                    .font(.subheadline)
+                    .foregroundColor(.white.opacity(0.7))
             }
         }
     }
 }
 
-// MARK: - Écran de Verrouillage
-struct FrostLockScreen: View {
-    let wallpaper: FrostWallpaper
+// MARK: - Verrouillage
+struct MinimalLockView: View {
     let onUnlock: () -> Void
-    let onPowerMenu: () -> Void
+    let onPower: () -> Void
 
     var body: some View {
         ZStack {
-            AnimatedLivingWallpaper(wallpaper: wallpaper)
+            VelvetCanvasBackground()
 
-            VStack(spacing: 22) {
-                Image(systemName: "lock.fill")
-                    .font(.title2)
-                    .foregroundColor(.white)
-                    .padding(.top, 30)
-
+            VStack(spacing: 16) {
+                Spacer()
                 Text(Date.now, format: .dateTime.hour().minute())
-                    .font(.system(size: 74, weight: .thin))
-                    .foregroundColor(.white)
-
+                    .font(.system(size: 64, weight: .ultraLight))
                 Text(Date.now, format: .dateTime.weekday(.wide).day().month())
-                    .font(.headline)
-                    .foregroundColor(.white.opacity(0.85))
+                    .font(.subheadline)
+                    .foregroundColor(.white.opacity(0.6))
 
                 Spacer()
 
-                Button(action: onUnlock) {
-                    HStack {
-                        Image(systemName: "faceid")
-                        Text("Déverrouiller")
-                            .fontWeight(.semibold)
-                    }
-                    .padding(.horizontal, 28)
-                    .padding(.vertical, 14)
-                    .background(.ultraThinMaterial)
-                    .clipShape(Capsule())
-                    .overlay(Capsule().stroke(Color.white.opacity(0.35), lineWidth: 1))
-                }
-                .foregroundColor(.white)
+                Button("Déverrouiller", action: onUnlock)
+                    .buttonStyle(.bordered)
+                    .tint(.cyan)
 
-                Button("Éteindre", action: onPowerMenu)
+                Button("Éteindre", action: onPower)
                     .font(.caption)
-                    .foregroundColor(.white.opacity(0.75))
+                    .foregroundColor(.white.opacity(0.5))
                     .padding(.bottom, 24)
             }
         }
     }
 }
 
-// MARK: - Écran Éteint
-struct PoweredOffScreen: View {
+// MARK: - Éteint
+struct CleanPowerOffView: View {
     let onBoot: () -> Void
 
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
-            VStack(spacing: 18) {
-                Image(systemName: "snowflake")
-                    .font(.system(size: 46))
-                    .foregroundColor(.cyan.opacity(0.5))
-                Button("Allumer Anthartiqe OS") {
-                    onBoot()
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(.cyan)
-            }
+            Button("Allumer", action: onBoot)
+                .font(.footnote.weight(.medium))
+                .foregroundColor(.white.opacity(0.45))
         }
     }
 }
 
-// MARK: - Fenêtre d'Application Ouverte
-struct OpenedAppWindow: View {
-    let app: AnthartiqeAppItem
-    @Binding var selectedWallpaper: FrostWallpaper
-    @Binding var wifiEnabled: Bool
-    @Binding var bluetoothEnabled: Bool
-    @Binding var airplaneMode: Bool
-    @Binding var systemVolume: Float
-    @Binding var brightnessLevel: Double
-    @Binding var installedPackages: [AnthartiqeAppItem]
-    let onClose: () -> Void
+// MARK: - Conteneur d'App
+struct MinimalAppHost: View {
+    let app: AtelierAppItem
+    @Binding var wifiOn: Bool
+    @Binding var bluetoothOn: Bool
+    @Binding var airplaneOn: Bool
+    @Binding var volume: Float
+    @Binding var brightness: Double
+    @Binding var apps: [AtelierAppItem]
+    let onDismiss: () -> Void
     let onLock: () -> Void
-    let onPowerMenu: () -> Void
+    let onPower: () -> Void
 
     var body: some View {
         VStack(spacing: 0) {
             HStack {
                 Label(app.name, systemImage: app.icon)
-                    .font(.subheadline.bold())
-                    .foregroundColor(.white)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundColor(app.tint)
                 Spacer()
-                Button(action: onClose) {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.title3)
-                        .foregroundColor(.white.opacity(0.75))
-                }
+                Button("Fermer", action: onDismiss)
+                    .font(.caption.weight(.medium))
+                    .foregroundColor(.white.opacity(0.65))
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-            .background(.ultraThinMaterial)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 12)
+            .background(Color.white.opacity(0.04))
 
             switch app.id {
             case "system":
-                HomeDashboardView(
-                    selectedWallpaper: $selectedWallpaper,
-                    wifiEnabled: $wifiEnabled,
-                    bluetoothEnabled: $bluetoothEnabled,
-                    airplaneMode: $airplaneMode,
-                    onPowerMenu: onPowerMenu,
-                    onLock: onLock
+                SystemAtelierView(
+                    wifiOn: $wifiOn,
+                    bluetoothOn: $bluetoothOn,
+                    airplaneOn: $airplaneOn,
+                    onLock: onLock,
+                    onPower: onPower
                 )
+            case "orbit":
+                NeonOrbitGameView()
             case "browser":
                 WebBrowserView()
             case "notes":
                 NotesToolView()
             case "terminal":
                 TerminalView(
-                    wifiEnabled: wifiEnabled,
-                    bluetoothEnabled: bluetoothEnabled,
-                    airplaneMode: airplaneMode,
-                    systemVolume: systemVolume
+                    wifiOn: wifiOn,
+                    bluetoothOn: bluetoothOn,
+                    airplaneOn: airplaneOn,
+                    volume: volume
                 )
             case "calc":
-                FrostCalculatorView()
+                MinimalCalculatorView()
             case "apk":
-                ApkSandboxLauncherView(installedPackages: $installedPackages)
+                ApkSandboxView(apps: $apps)
             default:
-                SimulatedPackageView(app: app)
+                SimulatedAppView(app: app)
             }
         }
-        .background(.ultraThinMaterial)
-        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).stroke(Color.white.opacity(0.24), lineWidth: 1))
-        .padding(.horizontal, 10)
+        .background(Color.white.opacity(0.03))
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Color.white.opacity(0.09), lineWidth: 1))
+        .padding(.horizontal, 14)
     }
 }
 
-// MARK: - App Calculatrice
-struct FrostCalculatorView: View {
-    @State private var display = "0"
-    @State private var firstNumber: Double = 0
-    @State private var currentOp: String? = nil
-    @State private var resetNext = false
+// MARK: - Jeu Minimaliste : Neon Orbit
+struct NeonOrbitGameView: View {
+    struct Hazard: Identifiable {
+        let id = UUID()
+        var angle: Double // degrés 0..<360
+        var radius: CGFloat
+    }
 
-    let rows = [
-        ["C", "±", "%", "÷"],
-        ["7", "8", "9", "×"],
-        ["4", "5", "6", "-"],
-        ["1", "2", "3", "+"],
-        ["0", ".", "="]
-    ]
+    @AppStorage("orbit_best_score") private var bestScore: Int = 0
+    @State private var playerAngle: Double = 270 // en haut
+    @State private var hazards: [Hazard] = []
+    @State private var score: Int = 0
+    @State private var playing: Bool = false
+    @State private var gameOver: Bool = false
+
+    let orbitRadius: CGFloat = 95
 
     var body: some View {
-        VStack(spacing: 12) {
-            Spacer()
+        VStack(spacing: 16) {
             HStack {
+                Text("SCORE \(score)")
+                    .font(.system(.caption, design: .monospaced).weight(.semibold))
+                    .foregroundColor(.mint)
                 Spacer()
-                Text(display)
-                    .font(.system(size: 52, weight: .light))
-                    .foregroundColor(.white)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
+                Text("RECORD \(bestScore)")
+                    .font(.system(.caption, design: .monospaced).weight(.semibold))
+                    .foregroundColor(.white.opacity(0.65))
             }
-            .padding(.horizontal)
+            .padding(.horizontal, 20)
+            .padding(.top, 14)
 
-            ForEach(rows, id: \.self) { row in
-                HStack(spacing: 12) {
-                    ForEach(row, id: \.self) { item in
-                        Button {
-                            tapKey(item)
-                        } label: {
-                            Text(item)
-                                .font(.title2.bold())
-                                .frame(maxWidth: item == "0" ? .infinity : .infinity, minHeight: 58)
-                                .background(buttonColor(for: item))
-                                .foregroundColor(.white)
-                                .clipShape(Capsule())
+            GeometryReader { geo in
+                let center = CGPoint(x: geo.size.width / 2, y: geo.size.height / 2)
+
+                ZStack {
+                    // Cercle d'orbite fin
+                    Circle()
+                        .stroke(Color.white.opacity(0.14), lineWidth: 1.5)
+                        .frame(width: orbitRadius * 2, height: orbitRadius * 2)
+                        .position(center)
+
+                    // Point central
+                    Circle()
+                        .fill(Color.white.opacity(0.2))
+                        .frame(width: 10, height: 10)
+                        .position(center)
+
+                    // Obstacles qui se rapprochent du centre
+                    ForEach(hazards) { h in
+                        let rad = h.angle * .pi / 180
+                        let x = center.x + cos(rad) * h.radius
+                        let y = center.y + sin(rad) * h.radius
+
+                        Circle()
+                            .fill(Color.cyan)
+                            .frame(width: 12, height: 12)
+                            .position(x: x, y: y)
+                    }
+
+                    // Joueur sur l'orbite
+                    let pRad = playerAngle * .pi / 180
+                    let px = center.x + cos(pRad) * orbitRadius
+                    let py = center.y + sin(pRad) * orbitRadius
+
+                    Circle()
+                        .fill(Color.mint)
+                        .frame(width: 18, height: 18)
+                        .position(x: px, y: py)
+
+                    if !playing {
+                        VStack(spacing: 12) {
+                            Text(gameOver ? "TOUCHÉ" : "NEON ORBIT")
+                                .font(.system(.headline, design: .monospaced))
+                                .tracking(2)
+                            Text(gameOver ? "Score : \(score)" : "Glisse pour tourner autour de l'anneau")
+                                .font(.caption)
+                                .foregroundColor(.white.opacity(0.65))
+                            Button(gameOver ? "Rejouer" : "Jouer") {
+                                start()
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .tint(.mint)
                         }
+                        .padding(24)
+                        .background(Color(red: 0.07, green: 0.09, blue: 0.13))
+                        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Color.white.opacity(0.1), lineWidth: 1))
+                    }
+                }
+                .contentShape(Rectangle())
+                .gesture(
+                    DragGesture()
+                        .onChanged { value in
+                            guard playing else { return }
+                            playerAngle += Double(value.velocity.width) * 0.004
+                        }
+                )
+                .task(id: playing) {
+                    guard playing else { return }
+                    var frame = 0
+                    while playing && !Task.isCancelled {
+                        try? await Task.sleep(nanoseconds: 25_000_000)
+                        guard playing else { break }
+                        frame += 1
+
+                        let speed: CGFloat = min(5.5, 2.4 + CGFloat(score) * 0.06)
+                        var next: [Hazard] = []
+
+                        for var h in hazards {
+                            h.radius -= speed
+                            let diff = abs(normalizeAngle(h.angle - playerAngle))
+                            if abs(h.radius - orbitRadius) < 12 && diff < 14 {
+                                playing = false
+                                gameOver = true
+                                return
+                            }
+                            if h.radius > 10 {
+                                next.append(h)
+                            } else {
+                                score += 1
+                                if score > bestScore { bestScore = score }
+                            }
+                        }
+
+                        let interval = max(22, 46 - score / 2)
+                        if frame % interval == 0 {
+                            next.append(Hazard(angle: Double.random(in: 0..<360), radius: min(center.x, center.y) - 16))
+                        }
+
+                        hazards = next
                     }
                 }
             }
-        }
-        .padding()
-    }
 
-    func buttonColor(for key: String) -> Color {
-        if ["÷", "×", "-", "+", "="].contains(key) { return .orange }
-        if ["C", "±", "%"].contains(key) { return .white.opacity(0.25) }
-        return .white.opacity(0.14)
-    }
+            HStack(spacing: 12) {
+                Button("Tourner gauche") {
+                    if playing { playerAngle -= 24 }
+                }
+                .buttonStyle(.bordered)
+                .tint(.white)
+                .frame(maxWidth: .infinity)
 
-    func tapKey(_ key: String) {
-        switch key {
-        case "C":
-            display = "0"
-            firstNumber = 0
-            currentOp = nil
-        case "±":
-            if let val = Double(display) { display = formatNumber(-val) }
-        case "%":
-            if let val = Double(display) { display = formatNumber(val / 100) }
-        case "÷", "×", "-", "+":
-            firstNumber = Double(display) ?? 0
-            currentOp = key
-            resetNext = true
-        case "=":
-            guard let op = currentOp, let second = Double(display) else { return }
-            let res: Double
-            switch op {
-            case "+": res = firstNumber + second
-            case "-": res = firstNumber - second
-            case "×": res = firstNumber * second
-            case "÷": res = second == 0 ? 0 : firstNumber / second
-            default: res = second
+                Button("Tourner droite") {
+                    if playing { playerAngle += 24 }
+                }
+                .buttonStyle(.bordered)
+                .tint(.white)
+                .frame(maxWidth: .infinity)
             }
-            display = formatNumber(res)
-            currentOp = nil
-            resetNext = true
-        default:
-            if resetNext || display == "0" {
-                display = key == "." ? "0." : key
-                resetNext = false
-            } else if !(key == "." && display.contains(".")) {
-                display += key
-            }
+            .font(.caption.weight(.medium))
+            .padding(.horizontal, 20)
+            .padding(.bottom, 16)
         }
     }
 
-    func formatNumber(_ value: Double) -> String {
-        value.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(value)) : String(value)
+    private func start() {
+        score = 0
+        playerAngle = 270
+        hazards = []
+        gameOver = false
+        playing = true
+    }
+
+    private func normalizeAngle(_ deg: Double) -> Double {
+        var a = deg.truncatingRemainder(dividingBy: 360)
+        if a > 180 { a -= 360 }
+        if a < -180 { a += 360 }
+        return a
     }
 }
 
-// MARK: - 1. Écran Système & OTA
-struct HomeDashboardView: View {
+// MARK: - Système & OTA
+struct SystemAtelierView: View {
     let githubRepo = "giulianolackner5-png/IPA-TEST"
 
-    @Binding var selectedWallpaper: FrostWallpaper
-    @Binding var wifiEnabled: Bool
-    @Binding var bluetoothEnabled: Bool
-    @Binding var airplaneMode: Bool
-    let onPowerMenu: () -> Void
+    @Binding var wifiOn: Bool
+    @Binding var bluetoothOn: Bool
+    @Binding var airplaneOn: Bool
     let onLock: () -> Void
+    let onPower: () -> Void
 
     @State private var updateAvailable = false
     @State private var latestVersion = ""
     @State private var releaseNotes = ""
     @State private var downloadURL = ""
-    @State private var statusMessage = "Prêt"
+    @State private var status = "Prêt"
 
     var currentVersion: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
@@ -1173,68 +968,48 @@ struct HomeDashboardView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
-                VStack(spacing: 6) {
-                    Image(systemName: "snowflake")
-                        .font(.system(size: 42))
-                        .foregroundColor(.cyan)
-                    Text("Anthartiqe OS v\(currentVersion)")
-                        .font(.title3.bold())
+                VStack(spacing: 4) {
+                    Text("Anthartiqe OS")
+                        .font(.title3.weight(.semibold))
+                    Text("Version \(currentVersion)")
+                        .font(.caption)
+                        .foregroundColor(.white.opacity(0.55))
                 }
-                .padding(.top, 8)
+                .padding(.top, 12)
 
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("Apparence & Fond d'écran")
-                        .font(.headline)
-                    Picker("Thème", selection: $selectedWallpaper) {
-                        ForEach(FrostWallpaper.allCases) { wp in
-                            Text(wp.rawValue).tag(wp)
-                        }
-                    }
-                    .pickerStyle(.segmented)
+                VStack(spacing: 12) {
+                    Toggle("Mode Avion", isOn: $airplaneOn)
+                    Toggle("Wi-Fi", isOn: $wifiOn)
+                    Toggle("Bluetooth", isOn: $bluetoothOn)
                 }
                 .padding()
-                .background(.ultraThinMaterial)
-                .clipShape(RoundedRectangle(cornerRadius: 18))
+                .background(Color.white.opacity(0.04))
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
 
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("Connectivité & Alimentation")
-                        .font(.headline)
-                    Toggle("Mode Avion", isOn: $airplaneMode)
-                    Toggle("Wi-Fi", isOn: $wifiEnabled)
-                    Toggle("Bluetooth", isOn: $bluetoothEnabled)
-
-                    HStack(spacing: 10) {
-                        Button("Verrouiller", action: onLock)
-                            .buttonStyle(.bordered)
-                            .frame(maxWidth: .infinity)
-                        Button("Éteindre", role: .destructive, action: onPowerMenu)
-                            .buttonStyle(.borderedProminent)
-                            .frame(maxWidth: .infinity)
-                    }
-                }
-                .padding()
-                .background(.ultraThinMaterial)
-                .clipShape(RoundedRectangle(cornerRadius: 18))
-
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("Mise à jour OTA")
-                        .font(.headline)
-                    Text(statusMessage)
+                    Text("Mises à jour")
+                        .font(.subheadline.weight(.semibold))
+                    Text(status)
                         .font(.caption)
                         .foregroundColor(.cyan)
 
-                    Button(action: checkForUpdates) {
-                        Label("Vérifier les mises à jour GitHub", systemImage: "arrow.triangle.2.circlepath")
-                            .frame(maxWidth: .infinity)
-                            .padding()
-                            .background(Color.cyan.opacity(0.28))
-                            .foregroundColor(.white)
-                            .clipShape(RoundedRectangle(cornerRadius: 14))
-                    }
+                    Button("Vérifier sur GitHub", action: checkUpdates)
+                        .buttonStyle(.bordered)
+                        .tint(.cyan)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding()
-                .background(.ultraThinMaterial)
-                .clipShape(RoundedRectangle(cornerRadius: 18))
+                .background(Color.white.opacity(0.04))
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+
+                HStack(spacing: 12) {
+                    Button("Verrouiller", action: onLock)
+                        .buttonStyle(.bordered)
+                        .frame(maxWidth: .infinity)
+                    Button("Éteindre", role: .destructive, action: onPower)
+                        .buttonStyle(.borderedProminent)
+                        .frame(maxWidth: .infinity)
+                }
             }
             .padding()
         }
@@ -1244,74 +1019,159 @@ struct HomeDashboardView: View {
                     UIApplication.shared.open(url)
                 }
             }
-            Button("Plus tard", role: .cancel) {}
+            Button("Fermer", role: .cancel) {}
         } message: {
             Text(releaseNotes.isEmpty ? "Nouvelle version disponible." : releaseNotes)
         }
     }
 
-    func checkForUpdates() {
-        statusMessage = "Connexion à GitHub..."
+    func checkUpdates() {
+        status = "Vérification..."
         guard let url = URL(string: "https://api.github.com/repos/\(githubRepo)/releases/latest") else { return }
+        var req = URLRequest(url: url)
+        req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
 
-        var request = URLRequest(url: url)
-        request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-
-        URLSession.shared.dataTask(with: request) { data, response, error in
+        URLSession.shared.dataTask(with: req) { data, response, error in
             DispatchQueue.main.async {
                 if let error = error {
-                    statusMessage = "Erreur : \(error.localizedDescription)"
+                    status = "Erreur : \(error.localizedDescription)"
                     return
                 }
-                guard let httpResponse = response as? HTTPURLResponse,
-                      (200...299).contains(httpResponse.statusCode),
+                guard let http = response as? HTTPURLResponse,
+                      (200...299).contains(http.statusCode),
                       let data = data,
                       let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                      let tagName = json["tag_name"] as? String else {
-                    statusMessage = "Aucune release en ligne."
+                      let tag = json["tag_name"] as? String else {
+                    status = "Aucune release publiée."
                     return
                 }
 
-                let cleanTag = tagName.replacingOccurrences(of: "v", with: "")
-                if cleanTag.compare(currentVersion, options: .numeric) == .orderedDescending {
-                    latestVersion = cleanTag
+                let clean = tag.replacingOccurrences(of: "v", with: "")
+                if clean.compare(currentVersion, options: .numeric) == .orderedDescending {
+                    latestVersion = clean
                     releaseNotes = json["body"] as? String ?? ""
                     if let assets = json["assets"] as? [[String: Any]],
-                       let firstAsset = assets.first(where: { ($0["name"] as? String)?.hasSuffix(".ipa") == true }),
-                       let assetURL = firstAsset["browser_download_url"] as? String {
-                        downloadURL = assetURL
+                       let ipa = assets.first(where: { ($0["name"] as? String)?.hasSuffix(".ipa") == true }),
+                       let link = ipa["browser_download_url"] as? String {
+                        downloadURL = link
                     } else {
                         downloadURL = json["html_url"] as? String ?? ""
                     }
-                    statusMessage = "Version v\(cleanTag) disponible !"
+                    status = "Version v\(clean) disponible."
                     updateAvailable = true
                 } else {
-                    statusMessage = "À jour (v\(currentVersion))."
+                    status = "À jour (v\(currentVersion))."
                 }
             }
         }.resume()
     }
 }
 
-// MARK: - 2. Navigateur
+// MARK: - Calculatrice Minimaliste
+struct MinimalCalculatorView: View {
+    @State private var display = "0"
+    @State private var firstValue: Double = 0
+    @State private var op: String? = nil
+    @State private var clearNext = false
+
+    let grid = [
+        ["C", "±", "%", "÷"],
+        ["7", "8", "9", "×"],
+        ["4", "5", "6", "-"],
+        ["1", "2", "3", "+"],
+        ["0", ".", "="]
+    ]
+
+    var body: some View {
+        VStack(spacing: 10) {
+            Spacer()
+            HStack {
+                Spacer()
+                Text(display)
+                    .font(.system(size: 46, weight: .light, design: .rounded))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+            }
+            .padding(.horizontal)
+
+            ForEach(grid, id: \.self) { row in
+                HStack(spacing: 10) {
+                    ForEach(row, id: \.self) { key in
+                        Button {
+                            press(key)
+                        } label: {
+                            Text(key)
+                                .font(.title3.weight(.medium))
+                                .frame(maxWidth: .infinity, minHeight: 52)
+                                .background(["÷", "×", "-", "+", "="].contains(key) ? Color.cyan.opacity(0.25) : Color.white.opacity(0.06))
+                                .foregroundColor(["÷", "×", "-", "+", "="].contains(key) ? .cyan : .white)
+                                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        }
+                    }
+                }
+            }
+        }
+        .padding()
+    }
+
+    func press(_ key: String) {
+        switch key {
+        case "C":
+            display = "0"
+            firstValue = 0
+            op = nil
+        case "±":
+            if let v = Double(display) { display = fmt(-v) }
+        case "%":
+            if let v = Double(display) { display = fmt(v / 100) }
+        case "÷", "×", "-", "+":
+            firstValue = Double(display) ?? 0
+            op = key
+            clearNext = true
+        case "=":
+            guard let activeOp = op, let second = Double(display) else { return }
+            let result: Double
+            switch activeOp {
+            case "+": result = firstValue + second
+            case "-": result = firstValue - second
+            case "×": result = firstValue * second
+            case "÷": result = second == 0 ? 0 : firstValue / second
+            default: result = second
+            }
+            display = fmt(result)
+            op = nil
+            clearNext = true
+        default:
+            if clearNext || display == "0" {
+                display = key == "." ? "0." : key
+                clearNext = false
+            } else if !(key == "." && display.contains(".")) {
+                display += key
+            }
+        }
+    }
+
+    func fmt(_ n: Double) -> String {
+        n.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(n)) : String(n)
+    }
+}
+
+// MARK: - Navigateur
 struct WebBrowserView: View {
-    @State private var urlString = "https://www.google.com"
+    @State private var urlText = "https://www.google.com"
     @State private var currentURL = URL(string: "https://www.google.com")!
 
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                TextField("Rechercher ou URL", text: $urlString)
+                TextField("URL ou recherche", text: $urlText)
                     .textFieldStyle(.roundedBorder)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled(true)
-                    .onSubmit(loadURL)
-
-                Button(action: loadURL) {
-                    Image(systemName: "arrow.right.circle.fill")
-                        .font(.title2)
-                        .foregroundColor(.cyan)
-                }
+                    .onSubmit(go)
+                Button("Aller", action: go)
+                    .font(.caption.weight(.semibold))
+                    .foregroundColor(.cyan)
             }
             .padding(10)
 
@@ -1319,21 +1179,20 @@ struct WebBrowserView: View {
         }
     }
 
-    func loadURL() {
-        var text = urlString.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { return }
-
-        if !text.hasPrefix("http://") && !text.hasPrefix("https://") {
-            if text.contains(".") && !text.contains(" ") {
-                text = "https://" + text
+    func go() {
+        var raw = urlText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !raw.isEmpty else { return }
+        if !raw.hasPrefix("http://") && !raw.hasPrefix("https://") {
+            if raw.contains(".") && !raw.contains(" ") {
+                raw = "https://" + raw
             } else {
-                let query = text.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
-                text = "https://www.google.com/search?q=\(query)"
+                let q = raw.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
+                raw = "https://www.google.com/search?q=\(q)"
             }
         }
-        if let validURL = URL(string: text) {
-            currentURL = validURL
-            urlString = validURL.absoluteString
+        if let u = URL(string: raw) {
+            currentURL = u
+            urlText = u.absoluteString
         }
     }
 }
@@ -1348,203 +1207,188 @@ struct WebViewContainer: UIViewRepresentable {
     }
 }
 
-// MARK: - 3. Notes
+// MARK: - Notes
 struct NotesToolView: View {
-    @AppStorage("anthartiqe_notes") private var savedNotes: String = ""
+    @AppStorage("anthartiqe_notes") private var notes: String = ""
 
     var body: some View {
         VStack {
-            TextEditor(text: $savedNotes)
+            TextEditor(text: $notes)
                 .scrollContentBackground(.hidden)
-                .padding(12)
-                .background(Color.white.opacity(0.1))
-                .clipShape(RoundedRectangle(cornerRadius: 16))
+                .padding(10)
+                .background(Color.white.opacity(0.05))
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .padding()
 
             HStack {
                 Spacer()
-                Button("Tout effacer", role: .destructive) {
-                    savedNotes = ""
-                }
-                .padding(.horizontal)
-                .padding(.bottom, 10)
+                Button("Effacer", role: .destructive) { notes = "" }
+                    .font(.caption)
+                    .padding(.horizontal)
+                    .padding(.bottom, 10)
             }
         }
     }
 }
 
-// MARK: - 4. Terminal
+// MARK: - Terminal
 struct TerminalView: View {
-    let wifiEnabled: Bool
-    let bluetoothEnabled: Bool
-    let airplaneMode: Bool
-    let systemVolume: Float
+    let wifiOn: Bool
+    let bluetoothOn: Bool
+    let airplaneOn: Bool
+    let volume: Float
 
-    @AppStorage("anthartiqe_notes") private var savedNotes: String = ""
-    @State private var commandInput: String = ""
-    @State private var logs: [String] = [
-        "Anthartiqe Frost Shell v2.1",
-        "Tape 'help' pour afficher les commandes."
+    @AppStorage("anthartiqe_notes") private var notes: String = ""
+    @State private var input = ""
+    @State private var lines: [String] = [
+        "Anthartiqe Shell — tape 'help'"
     ]
 
     var body: some View {
         VStack(spacing: 10) {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 6) {
-                    ForEach(Array(logs.enumerated()), id: \.offset) { _, line in
+                    ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
                         Text(line)
-                            .font(.system(.footnote, design: .monospaced))
-                            .foregroundColor(line.hasPrefix(">") ? .cyan : .green)
+                            .font(.system(.caption, design: .monospaced))
+                            .foregroundColor(line.hasPrefix(">") ? .cyan : .white.opacity(0.85))
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
                 .padding()
             }
-            .background(Color.black.opacity(0.6))
-            .clipShape(RoundedRectangle(cornerRadius: 16))
+            .background(Color.black.opacity(0.5))
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
 
             HStack {
                 Text("$")
                     .font(.system(.body, design: .monospaced))
                     .foregroundColor(.cyan)
-                TextField("Commande...", text: $commandInput)
+                TextField("Commande", text: $input)
                     .font(.system(.body, design: .monospaced))
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled(true)
-                    .onSubmit(runCommand)
-                Button("OK", action: runCommand)
-                    .buttonStyle(.borderedProminent)
+                    .onSubmit(run)
+                Button("OK", action: run)
+                    .buttonStyle(.bordered)
                     .tint(.cyan)
             }
         }
         .padding()
     }
 
-    func runCommand() {
-        let trimmed = commandInput.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        logs.append("> \(trimmed)")
-        commandInput = ""
+    func run() {
+        let cmdLine = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cmdLine.isEmpty else { return }
+        lines.append("> \(cmdLine)")
+        input = ""
 
-        let parts = trimmed.split(separator: " ", maxSplits: 1).map(String.init)
+        let parts = cmdLine.split(separator: " ", maxSplits: 1).map(String.init)
         let cmd = parts[0].lowercased()
         let arg = parts.count > 1 ? parts[1] : ""
 
         switch cmd {
         case "help":
-            logs.append("help, ver, sysinfo, state, echo <txt>, notes, clear")
+            lines.append("help, ver, sysinfo, state, echo <txt>, notes, clear")
         case "ver":
-            let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
-            logs.append("Anthartiqe OS v\(ver)")
+            let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
+            lines.append("Anthartiqe OS v\(v)")
         case "sysinfo":
-            logs.append("iOS \(UIDevice.current.systemVersion) | \(UIDevice.current.model)")
+            lines.append("\(UIDevice.current.model) • iOS \(UIDevice.current.systemVersion)")
         case "state":
-            logs.append("Avion: \(airplaneMode) | Wi-Fi: \(wifiEnabled) | BT: \(bluetoothEnabled) | Vol: \(Int(systemVolume * 100))%")
+            lines.append("Avion:\(airplaneOn) WiFi:\(wifiOn) BT:\(bluetoothOn) Vol:\(Int(volume * 100))%")
         case "echo":
-            logs.append(arg)
+            lines.append(arg)
         case "notes":
-            logs.append(savedNotes.isEmpty ? "(Vide)" : savedNotes)
+            lines.append(notes.isEmpty ? "(Vide)" : notes)
         case "clear":
-            logs.removeAll()
+            lines.removeAll()
         default:
-            logs.append("Inconnu : \(cmd)")
+            lines.append("Inconnu : \(cmd)")
         }
     }
 }
 
-// MARK: - 5. Sandbox APK
-struct ApkSandboxLauncherView: View {
-    @Binding var installedPackages: [AnthartiqeAppItem]
-    @State private var showFilePicker = false
-    @State private var statusText = "Importez un fichier .apk pour analyser son paquet ou créez une mini-app simulée sur l'accueil."
+// MARK: - Paquets / Sandbox APK
+struct ApkSandboxView: View {
+    @Binding var apps: [AtelierAppItem]
+    @State private var pickerOpen = false
+    @State private var info = "Importe un fichier .apk ou ajoute une app simulée sur l'accueil."
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text(statusText)
+                Text(info)
                     .font(.caption)
-                    .foregroundColor(.white.opacity(0.85))
+                    .foregroundColor(.white.opacity(0.75))
                     .padding()
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.white.opacity(0.1))
-                    .clipShape(RoundedRectangle(cornerRadius: 16))
+                    .background(Color.white.opacity(0.05))
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
 
-                Button {
-                    showFilePicker = true
-                } label: {
-                    Label("Importer un fichier .apk", systemImage: "doc.badge.plus")
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(Color.orange.opacity(0.35))
-                        .foregroundColor(.white)
-                        .clipShape(RoundedRectangle(cornerRadius: 16))
+                Button("Importer un .apk") {
+                    pickerOpen = true
                 }
+                .buttonStyle(.bordered)
+                .tint(.cyan)
+                .frame(maxWidth: .infinity)
 
-                Button {
-                    let num = installedPackages.count + 1
-                    installedPackages.append(
-                        AnthartiqeAppItem(
+                Button("Ajouter une app simulée") {
+                    let idx = apps.count + 1
+                    apps.append(
+                        AtelierAppItem(
                             id: "sim_\(UUID().uuidString)",
-                            name: "App #\(num)",
-                            subtitle: "Module simulé",
-                            icon: "sparkles",
-                            gradient: [.pink, .purple],
+                            name: "Module \(idx)",
+                            icon: "app",
+                            tint: .mint,
                             packageType: "sim.apk"
                         )
                     )
-                    statusText = "Module 'App #\(num)' ajouté à l'écran d'accueil."
-                } label: {
-                    Label("Ajouter une app simulée", systemImage: "plus.circle.fill")
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(Color.cyan.opacity(0.35))
-                        .foregroundColor(.white)
-                        .clipShape(RoundedRectangle(cornerRadius: 16))
+                    info = "Module \(idx) ajouté à l'accueil."
                 }
+                .buttonStyle(.bordered)
+                .tint(.white)
+                .frame(maxWidth: .infinity)
             }
             .padding()
         }
-        .fileImporter(isPresented: $showFilePicker, allowedContentTypes: [.data]) { result in
+        .fileImporter(isPresented: $pickerOpen, allowedContentTypes: [.data]) { result in
             if case .success(let url) = result {
                 let name = String(url.deletingPathExtension().lastPathComponent.prefix(14))
-                installedPackages.append(
-                    AnthartiqeAppItem(
+                apps.append(
+                    AtelierAppItem(
                         id: "apk_\(UUID().uuidString)",
                         name: name,
-                        subtitle: "Paquet APK simulé",
-                        icon: "shippingbox.fill",
-                        gradient: [.orange, .pink],
+                        icon: "shippingbox",
+                        tint: .cyan,
                         packageType: "sandbox.apk"
                     )
                 )
-                statusText = "Paquet '\(url.lastPathComponent)' monté dans le bac à sable."
+                info = "Paquet '\(url.lastPathComponent)' ajouté."
             }
         }
     }
 }
 
-struct SimulatedPackageView: View {
-    let app: AnthartiqeAppItem
-    @State private var pulses = 0
+struct SimulatedAppView: View {
+    let app: AtelierAppItem
+    @State private var count = 0
 
     var body: some View {
-        VStack(spacing: 18) {
+        VStack(spacing: 16) {
             Spacer()
             Image(systemName: app.icon)
-                .font(.system(size: 54))
-                .foregroundColor(.white)
+                .font(.system(size: 44))
+                .foregroundColor(app.tint)
             Text(app.name)
-                .font(.title2.bold())
-            Text("Instance isolée Anthartiqe Sandbox")
+                .font(.title3.weight(.semibold))
+            Text(app.packageType)
                 .font(.caption)
-                .foregroundColor(.white.opacity(0.75))
-            Button("Action (\(pulses))") {
-                pulses += 1
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(.cyan)
+                .foregroundColor(.white.opacity(0.5))
+            Button("Tester (\(count))") { count += 1 }
+                .buttonStyle(.bordered)
+                .tint(app.tint)
             Spacer()
         }
-        .padding()
     }
 }
