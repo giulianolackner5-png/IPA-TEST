@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Numéro de version (ex: v1.0.0)'
+        description: 'Numéro de version (ex: v1.0.1)'
         required: true
-        default: 'v1.0.0'
+        default: 'v1.0.1'
 
 permissions:
   contents: write
@@ -27,11 +27,15 @@ jobs:
 
       - name: Compiler Anthartiqe OS (.app)
         run: |
+          CLEAN_VERSION="${{ inputs.version }}"
+          CLEAN_VERSION="${CLEAN_VERSION#v}"
           xcodebuild build \
             -project AnthartiqeOS.xcodeproj \
             -scheme AnthartiqeOS \
             -configuration Release \
             -sdk iphoneos \
+            MARKETING_VERSION="$CLEAN_VERSION" \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
@@ -41,11 +45,11 @@ jobs:
         run: |
           mkdir -p Payload
           cp -r build/Release-iphoneos/*.app Payload/
-          zip -r AnthartiqeOS.ipa Payload
+          zip -r "AnthartiqeOS-${{ inputs.version }}.ipa" Payload
 
       - name: Publier automatiquement la Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event.inputs.version }}
-          name: "Anthartiqe OS ${{ github.event.inputs.version }}"
-          files: AnthartiqeOS.ipa
+          tag_name: ${{ inputs.version }}
+          name: "Anthartiqe OS ${{ inputs.version }}"
+          files: "AnthartiqeOS-${{ inputs.version }}.ipa"
