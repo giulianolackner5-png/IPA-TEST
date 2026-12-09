@@ -30,7 +30,7 @@ struct MainTabView: View {
                     Label("Notes", systemImage: "note.text")
                 }
         }
-        .accentColor(.cyan)
+        .tint(.cyan)
     }
 }
 
@@ -43,14 +43,21 @@ struct HomeDashboardView: View {
     @State private var releaseNotes = ""
     @State private var downloadURL = ""
     @State private var statusMessage = "Prêt"
-    @State private var batteryLevel: Float = 0.0
+    @State private var batteryLevel: Float = -1.0
 
     var currentVersion: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
     }
 
+    var batteryDisplay: String {
+        if batteryLevel < 0 {
+            return "N/A"
+        }
+        return "\(Int(batteryLevel * 100))%"
+    }
+
     var body: some View {
-        NavigationView {
+        NavigationStack {
             ScrollView {
                 VStack(spacing: 20) {
                     // En-tête
@@ -69,7 +76,7 @@ struct HomeDashboardView: View {
 
                     // Cartes d'informations système
                     HStack(spacing: 15) {
-                        InfoCard(title: "Batterie", value: "\(Int(batteryLevel * 100))%", icon: "battery.100", color: .green)
+                        InfoCard(title: "Batterie", value: batteryDisplay, icon: "battery.100", color: .green)
                         InfoCard(title: "Système", value: "iOS \(UIDevice.current.systemVersion)", icon: "iphone", color: .cyan)
                     }
 
@@ -100,11 +107,11 @@ struct HomeDashboardView: View {
                 }
                 .padding()
             }
-            .navigationBarHidden(true)
+            .toolbar(.hidden, for: .navigationBar)
         }
         .onAppear {
             UIDevice.current.isBatteryMonitoringEnabled = true
-            batteryLevel = max(0, UIDevice.current.batteryLevel)
+            batteryLevel = UIDevice.current.batteryLevel
             checkForUpdates()
         }
         .alert("Mise à jour v\(latestVersion) disponible", isPresented: $updateAvailable) {
@@ -121,14 +128,27 @@ struct HomeDashboardView: View {
 
     func checkForUpdates() {
         statusMessage = "Connexion à GitHub..."
-        guard let url = URL(string: "https://github.com") else { return }
+        guard let url = URL(string: "https://api.github.com/repos/\(githubRepo)/releases/latest") else {
+            statusMessage = "URL de dépôt invalide."
+            return
+        }
 
-        URLSession.shared.dataTask(with: url) { data, _, error in
+        var request = URLRequest(url: url)
+        request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+
+        URLSession.shared.dataTask(with: request) { data, response, error in
             DispatchQueue.main.async {
-                guard let data = data, error == nil,
+                if let error = error {
+                    statusMessage = "Erreur réseau : \(error.localizedDescription)"
+                    return
+                }
+
+                guard let httpResponse = response as? HTTPURLResponse,
+                      (200...299).contains(httpResponse.statusCode),
+                      let data = data,
                       let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                       let tagName = json["tag_name"] as? String else {
-                    statusMessage = "Aucune mise à jour en ligne."
+                    statusMessage = "Aucune release publiée ou limite API atteinte."
                     return
                 }
 
@@ -182,16 +202,16 @@ struct InfoCard: View {
 
 // MARK: - 2. Navigateur Web Intégré
 struct WebBrowserView: View {
-    @State private var urlString = "https://google.com"
-    @State private var currentURL = URL(string: "https://google.com")!
+    @State private var urlString = "https://www.google.com"
+    @State private var currentURL = URL(string: "https://www.google.com")!
 
     var body: some View {
         VStack(spacing: 0) {
             HStack {
                 TextField("Rechercher ou entrer une URL", text: $urlString)
                     .textFieldStyle(RoundedBorderTextFieldStyle())
-                    .autocapitalization(.none)
-                    .disableAutocorrection(true)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled(true)
                     .onSubmit(loadURL)
                 
                 Button(action: loadURL) {
@@ -209,16 +229,20 @@ struct WebBrowserView: View {
 
     func loadURL() {
         var text = urlString.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+
         if !text.hasPrefix("http://") && !text.hasPrefix("https://") {
             if text.contains(".") && !text.contains(" ") {
                 text = "https://" + text
             } else {
                 let query = text.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
-                text = "https://google.com"
+                text = "https://www.google.com/search?q=\(query)"
             }
         }
+
         if let validURL = URL(string: text) {
             currentURL = validURL
+            urlString = validURL.absoluteString
         }
     }
 }
@@ -238,7 +262,7 @@ struct NotesToolView: View {
     @AppStorage("anthartiqe_notes") private var savedNotes: String = ""
 
     var body: some View {
-        NavigationView {
+        NavigationStack {
             VStack {
                 TextEditor(text: $savedNotes)
                     .padding(8)
