@@ -1,7 +1,15 @@
-name: Build Anthartiqe OS
+name: Build & Release Anthartiqe OS
 
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: 'Numéro de version (ex: v1.0.1)'
+        required: true
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -35,9 +43,9 @@ jobs:
           cp -r build/Release-iphoneos/*.app Payload/
           zip -r AnthartiqeOS.ipa Payload
 
-      - name: Exporter l'IPA pour ESign
-        uses: actions/upload-artifact@v4
+      - name: Publier automatiquement la Release
+        uses: softprops/action-gh-release@v2
         with:
-          name: AnthartiqeOS-IPA
-          path: AnthartiqeOS.ipa
-
+          tag_name: ${{ github.event.inputs.version }}
+          name: "Anthartiqe OS ${{ github.event.inputs.version }}"
+          files: AnthartiqeOS.ipa
