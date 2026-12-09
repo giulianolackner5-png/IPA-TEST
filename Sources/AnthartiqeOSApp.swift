@@ -14,45 +14,100 @@ struct AnthartiqeOSApp: App {
     }
 }
 
+// MARK: - Thèmes de Fond d'Écran Dynamique
+enum FrostWallpaper: String, CaseIterable, Identifiable {
+    case aurora = "Aurore Boréale"
+    case glacier = "Glacier Solaire"
+    case neon = "Néon Cyber"
+    case sunset = "Horizon Polaire"
+
+    var id: String { rawValue }
+
+    var gradientColors: [Color] {
+        switch self {
+        case .aurora:
+            return [
+                Color(red: 0.04, green: 0.16, blue: 0.34),
+                Color(red: 0.06, green: 0.38, blue: 0.48),
+                Color(red: 0.18, green: 0.12, blue: 0.42)
+            ]
+        case .glacier:
+            return [
+                Color(red: 0.07, green: 0.25, blue: 0.52),
+                Color(red: 0.14, green: 0.56, blue: 0.72),
+                Color(red: 0.42, green: 0.78, blue: 0.92)
+            ]
+        case .neon:
+            return [
+                Color(red: 0.16, green: 0.05, blue: 0.36),
+                Color(red: 0.44, green: 0.08, blue: 0.48),
+                Color(red: 0.06, green: 0.32, blue: 0.58)
+            ]
+        case .sunset:
+            return [
+                Color(red: 0.22, green: 0.09, blue: 0.34),
+                Color(red: 0.65, green: 0.22, blue: 0.38),
+                Color(red: 0.92, green: 0.48, blue: 0.26)
+            ]
+        }
+    }
+
+    var orbColors: (Color, Color, Color) {
+        switch self {
+        case .aurora:
+            return (.cyan, .mint, .indigo)
+        case .glacier:
+            return (.white, .cyan, .blue)
+        case .neon:
+            return (.pink, .purple, .cyan)
+        case .sunset:
+            return (.orange, .pink, .yellow)
+        }
+    }
+}
+
 // MARK: - Modèle d'Application
 struct AnthartiqeAppItem: Identifiable, Hashable {
     let id: String
     let name: String
     let subtitle: String
     let icon: String
-    let accent: Color
+    let gradient: [Color]
     let packageType: String
 }
 
 // MARK: - Expérience Complète Anthartiqe OS
 struct AnthartiqePhoneExperience: View {
+    @State private var selectedWallpaper: FrostWallpaper = .aurora
     @State private var isLocked = false
     @State private var isPoweredOff = false
     @State private var showPowerMenu = false
     @State private var showControlCenter = false
     @State private var activeApp: AnthartiqeAppItem? = nil
 
-    @State private var systemVolume: Float = 0.55
+    @State private var systemVolume: Float = 0.6
     @State private var showVolumeHUD = false
     @State private var volumeHUDTask: Task<Void, Never>? = nil
 
-    @State private var brightnessLevel: Double = 0.92
+    @State private var brightnessLevel: Double = 1.0
     @State private var wifiEnabled = true
     @State private var bluetoothEnabled = true
     @State private var airplaneMode = false
+    @State private var isPlayingMusic = true
 
     @State private var installedPackages: [AnthartiqeAppItem] = [
-        AnthartiqeAppItem(id: "system", name: "Noyau & OTA", subtitle: "Diagnostic & Mises à jour", icon: "snowflake", accent: .cyan, packageType: "core.aos"),
-        AnthartiqeAppItem(id: "browser", name: "Safari Frost", subtitle: "Navigation Web", icon: "safari.fill", accent: .blue, packageType: "net.aos"),
-        AnthartiqeAppItem(id: "notes", name: "Mémo Glace", subtitle: "Notes instantanées", icon: "note.text", accent: .mint, packageType: "doc.aos"),
-        AnthartiqeAppItem(id: "terminal", name: "Console", subtitle: "Shell système", icon: "terminal.fill", accent: .green, packageType: "sys.aos"),
-        AnthartiqeAppItem(id: "apk", name: "Sandbox APK", subtitle: "Inspecteur & Lanceur", icon: "shippingbox.fill", accent: .orange, packageType: "sandbox.apk")
+        AnthartiqeAppItem(id: "system", name: "Système", subtitle: "OTA & Réglages", icon: "snowflake", gradient: [.cyan, .blue], packageType: "core.aos"),
+        AnthartiqeAppItem(id: "browser", name: "Safari", subtitle: "Web rapide", icon: "safari.fill", gradient: [.blue, .indigo], packageType: "net.aos"),
+        AnthartiqeAppItem(id: "notes", name: "Notes", subtitle: "Blocs & idées", icon: "note.text", gradient: [.yellow, .orange], packageType: "doc.aos"),
+        AnthartiqeAppItem(id: "terminal", name: "Terminal", subtitle: "Console OS", icon: "terminal.fill", gradient: [.green, .mint], packageType: "sys.aos"),
+        AnthartiqeAppItem(id: "calc", name: "Calcul", subtitle: "Calculatrice", icon: "plus.forwardslash.minus", gradient: [.orange, .red], packageType: "tool.aos"),
+        AnthartiqeAppItem(id: "apk", name: "Paquets", subtitle: "Sandbox APK", icon: "shippingbox.fill", gradient: [.purple, .pink], packageType: "sandbox.apk")
     ]
 
     var body: some View {
         ZStack {
-            // Fond Polaire Animé
-            GlacialAuroraBackground()
+            // Fond d'écran vivant et coloré
+            AnimatedLivingWallpaper(wallpaper: selectedWallpaper)
 
             if isPoweredOff {
                 PoweredOffScreen {
@@ -66,17 +121,19 @@ struct AnthartiqePhoneExperience: View {
                     // Dynamic Island Interactive
                     DynamicIslandBar(
                         activeApp: activeApp,
+                        isPlayingMusic: isPlayingMusic,
                         wifiEnabled: wifiEnabled,
                         airplaneMode: airplaneMode,
                         isExpanded: $showControlCenter
                     )
                     .padding(.top, 6)
-                    .padding(.bottom, 8)
+                    .padding(.bottom, 6)
 
-                    // Zone Principale
+                    // Contenu Principal
                     if let app = activeApp {
                         OpenedAppWindow(
                             app: app,
+                            selectedWallpaper: $selectedWallpaper,
                             wifiEnabled: $wifiEnabled,
                             bluetoothEnabled: $bluetoothEnabled,
                             airplaneMode: $airplaneMode,
@@ -84,7 +141,7 @@ struct AnthartiqePhoneExperience: View {
                             brightnessLevel: $brightnessLevel,
                             installedPackages: $installedPackages,
                             onClose: {
-                                withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
+                                withAnimation(.spring(response: 0.4, dampingFraction: 0.84)) {
                                     activeApp = nil
                                 }
                             },
@@ -94,15 +151,14 @@ struct AnthartiqePhoneExperience: View {
                             }
                         )
                         .transition(.asymmetric(
-                            insertion: .scale(scale: 0.92).combined(with: .opacity),
+                            insertion: .scale(scale: 0.9).combined(with: .opacity),
                             removal: .scale(scale: 0.94).combined(with: .opacity)
                         ))
                     } else {
-                        SpatialHomeScreen(
+                        iPhoneHomeScreen(
                             apps: installedPackages,
-                            wifiEnabled: wifiEnabled,
-                            bluetoothEnabled: bluetoothEnabled,
-                            airplaneMode: airplaneMode,
+                            selectedWallpaper: $selectedWallpaper,
+                            isPlayingMusic: $isPlayingMusic,
                             onOpenApp: { selected in
                                 withAnimation(.spring(response: 0.42, dampingFraction: 0.82)) {
                                     activeApp = selected
@@ -117,7 +173,20 @@ struct AnthartiqePhoneExperience: View {
                         )
                     }
 
-                    // Barre d'accueil gestuelle (Home Indicator)
+                    // Dock Flottant style iPhone + Barre Gestuelle
+                    if activeApp == nil {
+                        FloatingiPhoneDock(
+                            apps: Array(installedPackages.prefix(4)),
+                            onOpenApp: { selected in
+                                withAnimation(.spring(response: 0.42, dampingFraction: 0.82)) {
+                                    activeApp = selected
+                                }
+                            }
+                        )
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 4)
+                    }
+
                     HomeGestureBar(
                         hasActiveApp: activeApp != nil,
                         onHome: {
@@ -139,7 +208,7 @@ struct AnthartiqePhoneExperience: View {
                         .allowsHitTesting(false)
                 )
 
-                // Boutons physiques simulés sur les tranches + HUD Volume
+                // Boutons matériels latéraux (Volume + / - et Power)
                 HardwareSideControls(
                     volume: systemVolume,
                     showVolumeHUD: showVolumeHUD,
@@ -151,9 +220,10 @@ struct AnthartiqePhoneExperience: View {
                     }
                 )
 
-                // Centre de contrôle Glassmorphism
+                // Centre de contrôle
                 if showControlCenter {
                     FrostControlCenter(
+                        selectedWallpaper: $selectedWallpaper,
                         wifiEnabled: $wifiEnabled,
                         bluetoothEnabled: $bluetoothEnabled,
                         airplaneMode: $airplaneMode,
@@ -173,7 +243,7 @@ struct AnthartiqePhoneExperience: View {
                     .transition(.move(edge: .top).combined(with: .opacity))
                 }
 
-                // Menu d'extinction façon iPhone ("Glisser pour éteindre")
+                // Menu "Glisser pour éteindre"
                 if showPowerMenu {
                     SlideToPowerOffOverlay(
                         onCancel: {
@@ -194,6 +264,7 @@ struct AnthartiqePhoneExperience: View {
                 // Écran de verrouillage
                 if isLocked {
                     FrostLockScreen(
+                        wallpaper: selectedWallpaper,
                         onUnlock: {
                             withAnimation(.spring(response: 0.45, dampingFraction: 0.85)) {
                                 isLocked = false
@@ -245,32 +316,42 @@ struct AnthartiqePhoneExperience: View {
     }
 }
 
-// MARK: - Fond Aurore Polaire
-struct GlacialAuroraBackground: View {
+// MARK: - Fond d'écran Vivant Animé (Fini l'écran noir !)
+struct AnimatedLivingWallpaper: View {
+    let wallpaper: FrostWallpaper
+    @State private var animateOrbs = false
+
     var body: some View {
         ZStack {
             LinearGradient(
-                colors: [
-                    Color(red: 0.02, green: 0.05, blue: 0.10),
-                    Color(red: 0.04, green: 0.14, blue: 0.24),
-                    Color(red: 0.02, green: 0.07, blue: 0.14)
-                ],
+                colors: wallpaper.gradientColors,
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
             .ignoresSafeArea()
 
             Circle()
-                .fill(Color.cyan.opacity(0.22))
-                .frame(width: 280, height: 280)
-                .blur(radius: 75)
-                .offset(x: -110, y: -230)
+                .fill(wallpaper.orbColors.0.opacity(0.45))
+                .frame(width: 310, height: 310)
+                .blur(radius: 70)
+                .offset(x: animateOrbs ? -80 : -140, y: animateOrbs ? -200 : -270)
 
             Circle()
-                .fill(Color.blue.opacity(0.24))
-                .frame(width: 300, height: 300)
-                .blur(radius: 85)
-                .offset(x: 130, y: 210)
+                .fill(wallpaper.orbColors.1.opacity(0.40))
+                .frame(width: 330, height: 330)
+                .blur(radius: 80)
+                .offset(x: animateOrbs ? 110 : 160, y: animateOrbs ? 40 : 120)
+
+            Circle()
+                .fill(wallpaper.orbColors.2.opacity(0.42))
+                .frame(width: 280, height: 280)
+                .blur(radius: 75)
+                .offset(x: animateOrbs ? -60 : 20, y: animateOrbs ? 240 : 180)
+        }
+        .onAppear {
+            withAnimation(.easeInOut(duration: 7).repeatForever(autoreverses: true)) {
+                animateOrbs = true
+            }
         }
     }
 }
@@ -278,6 +359,7 @@ struct GlacialAuroraBackground: View {
 // MARK: - Dynamic Island Interactive
 struct DynamicIslandBar: View {
     let activeApp: AnthartiqeAppItem?
+    let isPlayingMusic: Bool
     let wifiEnabled: Bool
     let airplaneMode: Bool
     @Binding var isExpanded: Bool
@@ -286,12 +368,11 @@ struct DynamicIslandBar: View {
         HStack(spacing: 12) {
             Text(Date.now, format: .dateTime.hour().minute())
                 .font(.caption.bold())
-                .foregroundColor(.white.opacity(0.9))
+                .foregroundColor(.white)
                 .frame(width: 48, alignment: .leading)
 
             Spacer()
 
-            // Pilule centrale Dynamic Island
             Button {
                 withAnimation(.spring(response: 0.35, dampingFraction: 0.78)) {
                     isExpanded.toggle()
@@ -300,26 +381,28 @@ struct DynamicIslandBar: View {
                 HStack(spacing: 8) {
                     Image(systemName: activeApp?.icon ?? "snowflake")
                         .font(.caption.bold())
-                        .foregroundColor(activeApp?.accent ?? .cyan)
+                        .foregroundColor(.cyan)
 
-                    Text(activeApp?.name ?? "Anthartiqe")
+                    Text(activeApp?.name ?? "Anthartiqe OS")
                         .font(.caption2.bold())
                         .foregroundColor(.white)
                         .lineLimit(1)
 
-                    Circle()
-                        .fill(Color.cyan)
-                        .frame(width: 6, height: 6)
+                    if isPlayingMusic {
+                        Image(systemName: "waveform")
+                            .font(.caption2)
+                            .foregroundColor(.mint)
+                    }
                 }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 7)
-                .background(Color.black.opacity(0.88))
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .background(Color.black.opacity(0.86))
                 .clipShape(Capsule())
                 .overlay(
                     Capsule()
-                        .stroke(Color.white.opacity(0.18), lineWidth: 1)
+                        .stroke(Color.white.opacity(0.25), lineWidth: 1)
                 )
-                .shadow(color: .cyan.opacity(0.25), radius: 8, y: 2)
+                .shadow(color: .black.opacity(0.35), radius: 10, y: 4)
             }
 
             Spacer()
@@ -334,11 +417,225 @@ struct DynamicIslandBar: View {
                 }
                 Image(systemName: "battery.100")
             }
-            .font(.caption2)
-            .foregroundColor(.cyan)
+            .font(.caption2.bold())
+            .foregroundColor(.white)
             .frame(width: 48, alignment: .trailing)
         }
         .padding(.horizontal, 18)
+    }
+}
+
+// MARK: - Écran d'accueil style iPhone avec Widgets Vivants + Grille d'Apps
+struct iPhoneHomeScreen: View {
+    let apps: [AnthartiqeAppItem]
+    @Binding var selectedWallpaper: FrostWallpaper
+    @Binding var isPlayingMusic: Bool
+    let onOpenApp: (AnthartiqeAppItem) -> Void
+    let onOpenControlCenter: () -> Void
+
+    let columns = [
+        GridItem(.flexible(), spacing: 16),
+        GridItem(.flexible(), spacing: 16),
+        GridItem(.flexible(), spacing: 16)
+    ]
+
+    var body: some View {
+        ScrollView(showsIndicators: false) {
+            VStack(spacing: 18) {
+                // Rangée de Widgets interactifs (Horloge/Météo + Lecteur Musique)
+                HStack(spacing: 14) {
+                    // Widget Météo & Horloge Polaire
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Image(systemName: "snowflake")
+                                .foregroundColor(.cyan)
+                            Text("Pôle Nord")
+                                .font(.caption2.bold())
+                                .foregroundColor(.white.opacity(0.8))
+                            Spacer()
+                        }
+
+                        Text("-4°")
+                            .font(.system(size: 34, weight: .bold))
+                            .foregroundColor(.white)
+
+                        Text("Aurore claire • \(Date.now, format: .dateTime.day().month())")
+                            .font(.caption2)
+                            .foregroundColor(.white.opacity(0.75))
+                            .lineLimit(1)
+                    }
+                    .padding(14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(.ultraThinMaterial)
+                    .clipShape(RoundedRectangle(cornerRadius: 24))
+                    .overlay(RoundedRectangle(cornerRadius: 24).stroke(Color.white.opacity(0.25), lineWidth: 1))
+
+                    // Widget Lecteur Audio Anthartiqe
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack {
+                            RoundedRectangle(cornerRadius: 8)
+                                .fill(LinearGradient(colors: [.cyan, .purple], startPoint: .topLeading, endPoint: .bottomTrailing))
+                                .frame(width: 30, height: 30)
+                                .overlay(Image(systemName: "music.note").font(.caption).foregroundColor(.white))
+
+                            Spacer()
+
+                            Button {
+                                withAnimation(.spring()) {
+                                    isPlayingMusic.toggle()
+                                }
+                            } label: {
+                                Image(systemName: isPlayingMusic ? "pause.circle.fill" : "play.circle.fill")
+                                    .font(.title2)
+                                    .foregroundColor(.white)
+                            }
+                        }
+
+                        Text("Glacial Synth")
+                            .font(.caption.bold())
+                            .foregroundColor(.white)
+                            .lineLimit(1)
+
+                        Text(isPlayingMusic ? "Lecture en cours" : "En pause")
+                            .font(.caption2)
+                            .foregroundColor(.cyan)
+                    }
+                    .padding(14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(.ultraThinMaterial)
+                    .clipShape(RoundedRectangle(cornerRadius: 24))
+                    .overlay(RoundedRectangle(cornerRadius: 24).stroke(Color.white.opacity(0.25), lineWidth: 1))
+                }
+
+                // Sélecteur rapide de fond d'écran en direct
+                HStack(spacing: 8) {
+                    Image(systemName: "paintpalette.fill")
+                        .font(.caption)
+                        .foregroundColor(.white)
+
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(FrostWallpaper.allCases) { wp in
+                                Button {
+                                    withAnimation(.easeInOut(duration: 0.45)) {
+                                        selectedWallpaper = wp
+                                    }
+                                } label: {
+                                    Text(wp.rawValue)
+                                        .font(.caption2.bold())
+                                        .padding(.horizontal, 10)
+                                        .padding(.vertical, 6)
+                                        .background(selectedWallpaper == wp ? Color.white.opacity(0.32) : Color.white.opacity(0.10))
+                                        .foregroundColor(.white)
+                                        .clipShape(Capsule())
+                                }
+                            }
+                        }
+                    }
+
+                    Button(action: onOpenControlCenter) {
+                        Image(systemName: "slider.horizontal.3")
+                            .font(.caption.bold())
+                            .padding(8)
+                            .background(Color.white.opacity(0.18))
+                            .clipShape(Circle())
+                            .foregroundColor(.white)
+                    }
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(.ultraThinMaterial)
+                .clipShape(Capsule())
+                .overlay(Capsule().stroke(Color.white.opacity(0.22), lineWidth: 1))
+
+                // Grille d'icônes iOS avec dégradés vibrants et ombre
+                LazyVGrid(columns: columns, spacing: 20) {
+                    ForEach(apps) { app in
+                        Button {
+                            onOpenApp(app)
+                        } label: {
+                            VStack(spacing: 7) {
+                                ZStack {
+                                    RoundedRectangle(cornerRadius: 20, style: .continuous)
+                                        .fill(
+                                            LinearGradient(
+                                                colors: app.gradient,
+                                                startPoint: .topLeading,
+                                                endPoint: .bottomTrailing
+                                            )
+                                        )
+                                        .frame(width: 68, height: 68)
+                                        .shadow(color: app.gradient.first?.opacity(0.45) ?? .clear, radius: 10, y: 5)
+                                        .overlay(
+                                            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                                                .stroke(Color.white.opacity(0.35), lineWidth: 1)
+                                        )
+
+                                    Image(systemName: app.icon)
+                                        .font(.system(size: 28, weight: .semibold))
+                                        .foregroundColor(.white)
+                                }
+
+                                Text(app.name)
+                                    .font(.caption.weight(.medium))
+                                    .foregroundColor(.white)
+                                    .shadow(color: .black.opacity(0.5), radius: 2, y: 1)
+                                    .lineLimit(1)
+                            }
+                        }
+                    }
+                }
+                .padding(.top, 4)
+            }
+            .padding(.horizontal, 18)
+            .padding(.top, 8)
+            .padding(.bottom, 16)
+        }
+    }
+}
+
+// MARK: - Dock Flottant style iPhone
+struct FloatingiPhoneDock: View {
+    let apps: [AnthartiqeAppItem]
+    let onOpenApp: (AnthartiqeAppItem) -> Void
+
+    var body: some View {
+        HStack(spacing: 18) {
+            ForEach(apps) { app in
+                Button {
+                    onOpenApp(app)
+                } label: {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .fill(
+                                LinearGradient(
+                                    colors: app.gradient,
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
+                            )
+                            .frame(width: 54, height: 54)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                    .stroke(Color.white.opacity(0.35), lineWidth: 1)
+                            )
+
+                        Image(systemName: app.icon)
+                            .font(.title3.bold())
+                            .foregroundColor(.white)
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 12)
+        .background(.ultraThinMaterial)
+        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .stroke(Color.white.opacity(0.28), lineWidth: 1)
+        )
+        .shadow(color: .black.opacity(0.3), radius: 14, y: 6)
     }
 }
 
@@ -352,219 +649,55 @@ struct HardwareSideControls: View {
     let onPowerLong: () -> Void
 
     var body: some View {
-        ZStack {
-            // Gauche : Boutons Volume + / -
-            HStack {
-                VStack(spacing: 10) {
-                    Button(action: onVolumeUp) {
-                        RoundedRectangle(cornerRadius: 4)
-                            .fill(Color.white.opacity(0.22))
-                            .frame(width: 5, height: 42)
-                    }
-                    .accessibilityLabel("Volume haut")
-
-                    Button(action: onVolumeDown) {
-                        RoundedRectangle(cornerRadius: 4)
-                            .fill(Color.white.opacity(0.22))
-                            .frame(width: 5, height: 42)
-                    }
-                    .accessibilityLabel("Volume bas")
+        HStack {
+            VStack(spacing: 10) {
+                Button(action: onVolumeUp) {
+                    RoundedRectangle(cornerRadius: 4)
+                        .fill(Color.white.opacity(0.35))
+                        .frame(width: 5, height: 42)
                 }
-                .padding(.leading, 2)
-
-                if showVolumeHUD {
-                    VStack(spacing: 6) {
-                        GeometryReader { geo in
-                            ZStack(alignment: .bottom) {
-                                Capsule()
-                                    .fill(Color.white.opacity(0.15))
-                                Capsule()
-                                    .fill(Color.cyan)
-                                    .frame(height: geo.size.height * CGFloat(volume))
-                            }
-                        }
-                        .frame(width: 10, height: 110)
-
-                        Image(systemName: volume == 0 ? "speaker.slash.fill" : "speaker.wave.2.fill")
-                            .font(.caption2)
-                            .foregroundColor(.cyan)
-                    }
-                    .padding(.vertical, 10)
-                    .padding(.horizontal, 8)
-                    .background(.ultraThinMaterial)
-                    .clipShape(Capsule())
-                    .overlay(Capsule().stroke(Color.white.opacity(0.2), lineWidth: 1))
-                    .transition(.move(edge: .leading).combined(with: .opacity))
+                Button(action: onVolumeDown) {
+                    RoundedRectangle(cornerRadius: 4)
+                        .fill(Color.white.opacity(0.35))
+                        .frame(width: 5, height: 42)
                 }
-
-                Spacer()
-
-                // Droite : Bouton Power (appui court = veille, appui long = éteindre)
-                RoundedRectangle(cornerRadius: 4)
-                    .fill(Color.cyan.opacity(0.38))
-                    .frame(width: 5, height: 64)
-                    .padding(.trailing, 2)
-                    .onTapGesture(perform: onPowerShort)
-                    .onLongPressGesture(minimumDuration: 0.45, perform: onPowerLong)
-                    .accessibilityLabel("Bouton marche arrêt")
             }
-            .offset(y: -70)
-        }
-    }
-}
+            .padding(.leading, 2)
 
-// MARK: - Écran d'accueil Spatial Glassmorphism
-struct SpatialHomeScreen: View {
-    let apps: [AnthartiqeAppItem]
-    let wifiEnabled: Bool
-    let bluetoothEnabled: Bool
-    let airplaneMode: Bool
-    let onOpenApp: (AnthartiqeAppItem) -> Void
-    let onOpenControlCenter: () -> Void
-
-    @State private var batteryLevel: Float = -1.0
-
-    let columns = [
-        GridItem(.flexible(), spacing: 14),
-        GridItem(.flexible(), spacing: 14)
-    ]
-
-    var batteryText: String {
-        batteryLevel < 0 ? "100%" : "\(Int(batteryLevel * 100))%"
-    }
-
-    var body: some View {
-        ScrollView(showsIndicators: false) {
-            VStack(spacing: 16) {
-                // Carte Hero En-tête
-                HStack {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("ANTHARTIQE OS")
-                            .font(.caption2.bold())
-                            .tracking(2)
-                            .foregroundColor(.cyan)
-                        Text("Bonjour, Giuliano")
-                            .font(.title2.bold())
-                        Text("Système prêt • iOS \(UIDevice.current.systemVersion)")
-                            .font(.caption)
-                            .foregroundColor(.white.opacity(0.65))
+            if showVolumeHUD {
+                VStack(spacing: 6) {
+                    GeometryReader { geo in
+                        ZStack(alignment: .bottom) {
+                            Capsule().fill(Color.white.opacity(0.2))
+                            Capsule()
+                                .fill(Color.white)
+                                .frame(height: geo.size.height * CGFloat(volume))
+                        }
                     }
-                    Spacer()
-                    Button(action: onOpenControlCenter) {
-                        Image(systemName: "slider.horizontal.3")
-                            .font(.title3)
-                            .foregroundColor(.cyan)
-                            .padding(12)
-                            .background(.ultraThinMaterial)
-                            .clipShape(Circle())
-                            .overlay(Circle().stroke(Color.white.opacity(0.2), lineWidth: 1))
-                    }
+                    .frame(width: 10, height: 110)
+
+                    Image(systemName: volume == 0 ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                        .font(.caption2)
+                        .foregroundColor(.white)
                 }
-                .padding()
+                .padding(.vertical, 10)
+                .padding(.horizontal, 8)
                 .background(.ultraThinMaterial)
-                .clipShape(RoundedRectangle(cornerRadius: 24))
-                .overlay(RoundedRectangle(cornerRadius: 24).stroke(Color.white.opacity(0.16), lineWidth: 1))
-
-                // Widgets compacts (Batterie + État Réseau)
-                HStack(spacing: 12) {
-                    GlassStatPill(title: "Batterie", value: batteryText, icon: "bolt.fill", color: .green)
-                    GlassStatPill(
-                        title: "Réseau",
-                        value: airplaneMode ? "Avion" : (wifiEnabled ? "Wi-Fi Actif" : "Hors ligne"),
-                        icon: airplaneMode ? "airplane" : "wifi",
-                        color: .cyan
-                    )
-                }
-
-                // Grille de cartes d'applications flottantes
-                LazyVGrid(columns: columns, spacing: 14) {
-                    ForEach(apps) { app in
-                        Button {
-                            onOpenApp(app)
-                        } label: {
-                            VStack(alignment: .leading, spacing: 12) {
-                                HStack {
-                                    ZStack {
-                                        Circle()
-                                            .fill(app.accent.opacity(0.22))
-                                            .frame(width: 42, height: 42)
-                                        Image(systemName: app.icon)
-                                            .font(.headline)
-                                            .foregroundColor(app.accent)
-                                    }
-                                    Spacer()
-                                    Image(systemName: "arrow.up.right")
-                                        .font(.caption)
-                                        .foregroundColor(.white.opacity(0.45))
-                                }
-
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(app.name)
-                                        .font(.headline)
-                                        .foregroundColor(.white)
-                                        .lineLimit(1)
-                                    Text(app.subtitle)
-                                        .font(.caption2)
-                                        .foregroundColor(.white.opacity(0.6))
-                                        .lineLimit(1)
-                                }
-                            }
-                            .padding(14)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(.ultraThinMaterial)
-                            .clipShape(RoundedRectangle(cornerRadius: 22))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 22)
-                                    .stroke(
-                                        LinearGradient(
-                                            colors: [app.accent.opacity(0.45), .white.opacity(0.08)],
-                                            startPoint: .topLeading,
-                                            endPoint: .bottomTrailing
-                                        ),
-                                        lineWidth: 1
-                                    )
-                            )
-                        }
-                    }
-                }
+                .clipShape(Capsule())
+                .overlay(Capsule().stroke(Color.white.opacity(0.28), lineWidth: 1))
+                .transition(.move(edge: .leading).combined(with: .opacity))
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 6)
-            .padding(.bottom, 16)
-        }
-        .onAppear {
-            UIDevice.current.isBatteryMonitoringEnabled = true
-            batteryLevel = UIDevice.current.batteryLevel
-        }
-    }
-}
 
-struct GlassStatPill: View {
-    let title: String
-    let value: String
-    let icon: String
-    let color: Color
-
-    var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: icon)
-                .foregroundColor(color)
-                .font(.subheadline)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title)
-                    .font(.caption2)
-                    .foregroundColor(.white.opacity(0.55))
-                Text(value)
-                    .font(.caption.bold())
-                    .foregroundColor(.white)
-            }
             Spacer()
+
+            RoundedRectangle(cornerRadius: 4)
+                .fill(Color.white.opacity(0.42))
+                .frame(width: 5, height: 64)
+                .padding(.trailing, 2)
+                .onTapGesture(perform: onPowerShort)
+                .onLongPressGesture(minimumDuration: 0.45, perform: onPowerLong)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .background(.ultraThinMaterial)
-        .clipShape(RoundedRectangle(cornerRadius: 18))
-        .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.14), lineWidth: 1))
+        .offset(y: -80)
     }
 }
 
@@ -579,7 +712,7 @@ struct HomeGestureBar: View {
             Button(action: onPowerMenu) {
                 Image(systemName: "power")
                     .font(.caption.bold())
-                    .foregroundColor(.red.opacity(0.85))
+                    .foregroundColor(.white)
                     .padding(8)
                     .background(.ultraThinMaterial)
                     .clipShape(Circle())
@@ -587,20 +720,20 @@ struct HomeGestureBar: View {
 
             Button(action: onHome) {
                 Capsule()
-                    .fill(hasActiveApp ? Color.cyan : Color.white.opacity(0.45))
-                    .frame(width: 130, height: 5)
+                    .fill(Color.white.opacity(hasActiveApp ? 0.9 : 0.55))
+                    .frame(width: 134, height: 5)
                     .padding(.vertical, 10)
             }
 
-            Color.clear
-                .frame(width: 28, height: 28)
+            Color.clear.frame(width: 28, height: 28)
         }
-        .padding(.bottom, 4)
+        .padding(.bottom, 2)
     }
 }
 
-// MARK: - Centre de Contrôle Glassmorphism
+// MARK: - Centre de Contrôle
 struct FrostControlCenter: View {
+    @Binding var selectedWallpaper: FrostWallpaper
     @Binding var wifiEnabled: Bool
     @Binding var bluetoothEnabled: Bool
     @Binding var airplaneMode: Bool
@@ -612,7 +745,7 @@ struct FrostControlCenter: View {
 
     var body: some View {
         ZStack {
-            Color.black.opacity(0.55)
+            Color.black.opacity(0.45)
                 .ignoresSafeArea()
                 .onTapGesture(perform: onClose)
 
@@ -620,26 +753,26 @@ struct FrostControlCenter: View {
                 HStack {
                     Label("Centre de contrôle", systemImage: "snowflake")
                         .font(.headline)
-                        .foregroundColor(.cyan)
+                        .foregroundColor(.white)
                     Spacer()
                     Button(action: onClose) {
                         Image(systemName: "xmark.circle.fill")
                             .font(.title3)
-                            .foregroundColor(.white.opacity(0.7))
+                            .foregroundColor(.white.opacity(0.8))
                     }
                 }
 
                 HStack(spacing: 10) {
                     FrostToggleTile(title: "Avion", icon: "airplane", isOn: $airplaneMode, color: .orange)
-                    FrostToggleTile(title: "Wi-Fi", icon: "wifi", isOn: $wifiEnabled, color: .cyan)
-                    FrostToggleTile(title: "Bluetooth", icon: "wave.3.right", isOn: $bluetoothEnabled, color: .blue)
+                    FrostToggleTile(title: "Wi-Fi", icon: "wifi", isOn: $wifiEnabled, color: .blue)
+                    FrostToggleTile(title: "Bluetooth", icon: "wave.3.right", isOn: $bluetoothEnabled, color: .cyan)
                 }
 
                 VStack(alignment: .leading, spacing: 6) {
                     Label("Volume : \(Int(systemVolume * 100))%", systemImage: "speaker.wave.2.fill")
                         .font(.caption)
                     Slider(value: $systemVolume, in: 0...1)
-                        .tint(.cyan)
+                        .tint(.white)
                     HiddenSystemVolumeView()
                         .frame(height: 1)
                         .opacity(0.01)
@@ -658,7 +791,7 @@ struct FrostControlCenter: View {
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 10)
                     }
-                    .background(Color.white.opacity(0.12))
+                    .background(Color.white.opacity(0.18))
                     .clipShape(RoundedRectangle(cornerRadius: 14))
 
                     Button(action: onPowerMenu) {
@@ -666,15 +799,15 @@ struct FrostControlCenter: View {
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 10)
                     }
-                    .background(Color.red.opacity(0.28))
-                    .foregroundColor(.red)
+                    .background(Color.red.opacity(0.35))
+                    .foregroundColor(.white)
                     .clipShape(RoundedRectangle(cornerRadius: 14))
                 }
             }
             .padding(20)
             .background(.ultraThinMaterial)
             .clipShape(RoundedRectangle(cornerRadius: 28))
-            .overlay(RoundedRectangle(cornerRadius: 28).stroke(Color.white.opacity(0.2), lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: 28).stroke(Color.white.opacity(0.28), lineWidth: 1))
             .padding()
         }
     }
@@ -698,8 +831,8 @@ struct FrostToggleTile: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 14)
-            .background(isOn ? color.opacity(0.28) : Color.white.opacity(0.06))
-            .foregroundColor(isOn ? color : .white.opacity(0.5))
+            .background(isOn ? color.opacity(0.65) : Color.white.opacity(0.12))
+            .foregroundColor(.white)
             .clipShape(RoundedRectangle(cornerRadius: 16))
         }
     }
@@ -714,7 +847,7 @@ struct HiddenSystemVolumeView: UIViewRepresentable {
     func updateUIView(_ uiView: MPVolumeView, context: Context) {}
 }
 
-// MARK: - Écran "Glisser pour éteindre" façon iPhone
+// MARK: - Glisser pour éteindre
 struct SlideToPowerOffOverlay: View {
     let onCancel: () -> Void
     let onConfirmPowerOff: () -> Void
@@ -722,15 +855,14 @@ struct SlideToPowerOffOverlay: View {
 
     var body: some View {
         ZStack {
-            Color.black.opacity(0.86)
+            Color.black.opacity(0.75)
                 .ignoresSafeArea()
 
             VStack(spacing: 40) {
                 Text("Anthartiqe OS")
                     .font(.title3.bold())
-                    .foregroundColor(.white.opacity(0.8))
+                    .foregroundColor(.white)
 
-                // Rail glisser pour éteindre
                 ZStack(alignment: .leading) {
                     Capsule()
                         .fill(.ultraThinMaterial)
@@ -738,7 +870,7 @@ struct SlideToPowerOffOverlay: View {
                         .overlay(
                             Text("glisser pour éteindre")
                                 .font(.subheadline)
-                                .foregroundColor(.white.opacity(0.75))
+                                .foregroundColor(.white.opacity(0.85))
                                 .padding(.leading, 44)
                         )
 
@@ -761,9 +893,7 @@ struct SlideToPowerOffOverlay: View {
                                     if dragOffset > 175 {
                                         onConfirmPowerOff()
                                     } else {
-                                        withAnimation(.spring()) {
-                                            dragOffset = 0
-                                        }
+                                        withAnimation(.spring()) { dragOffset = 0 }
                                     }
                                 }
                         )
@@ -774,7 +904,7 @@ struct SlideToPowerOffOverlay: View {
                         Image(systemName: "xmark")
                             .font(.title3)
                             .padding(16)
-                            .background(Color.white.opacity(0.15))
+                            .background(.ultraThinMaterial)
                             .clipShape(Circle())
                         Text("Annuler")
                             .font(.caption)
@@ -786,48 +916,49 @@ struct SlideToPowerOffOverlay: View {
     }
 }
 
-// MARK: - Écran de Verrouillage Frost
+// MARK: - Écran de Verrouillage
 struct FrostLockScreen: View {
+    let wallpaper: FrostWallpaper
     let onUnlock: () -> Void
     let onPowerMenu: () -> Void
 
     var body: some View {
         ZStack {
-            GlacialAuroraBackground()
+            AnimatedLivingWallpaper(wallpaper: wallpaper)
 
-            VStack(spacing: 24) {
+            VStack(spacing: 22) {
                 Image(systemName: "lock.fill")
                     .font(.title2)
-                    .foregroundColor(.cyan)
+                    .foregroundColor(.white)
                     .padding(.top, 30)
 
                 Text(Date.now, format: .dateTime.hour().minute())
-                    .font(.system(size: 68, weight: .ultraLight))
+                    .font(.system(size: 74, weight: .thin))
                     .foregroundColor(.white)
 
                 Text(Date.now, format: .dateTime.weekday(.wide).day().month())
-                    .font(.subheadline)
-                    .foregroundColor(.cyan)
+                    .font(.headline)
+                    .foregroundColor(.white.opacity(0.85))
 
                 Spacer()
 
                 Button(action: onUnlock) {
                     HStack {
                         Image(systemName: "faceid")
-                        Text("Déverrouiller Anthartiqe OS")
+                        Text("Déverrouiller")
                             .fontWeight(.semibold)
                     }
-                    .padding(.horizontal, 24)
+                    .padding(.horizontal, 28)
                     .padding(.vertical, 14)
                     .background(.ultraThinMaterial)
                     .clipShape(Capsule())
-                    .overlay(Capsule().stroke(Color.cyan.opacity(0.5), lineWidth: 1))
+                    .overlay(Capsule().stroke(Color.white.opacity(0.35), lineWidth: 1))
                 }
                 .foregroundColor(.white)
 
-                Button("Options d'alimentation", action: onPowerMenu)
+                Button("Éteindre", action: onPowerMenu)
                     .font(.caption)
-                    .foregroundColor(.white.opacity(0.6))
+                    .foregroundColor(.white.opacity(0.75))
                     .padding(.bottom, 24)
             }
         }
@@ -843,12 +974,12 @@ struct PoweredOffScreen: View {
             Color.black.ignoresSafeArea()
             VStack(spacing: 18) {
                 Image(systemName: "snowflake")
-                    .font(.system(size: 42))
-                    .foregroundColor(.white.opacity(0.25))
-                Button("Maintenir pour allumer") {
+                    .font(.system(size: 46))
+                    .foregroundColor(.cyan.opacity(0.5))
+                Button("Allumer Anthartiqe OS") {
                     onBoot()
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(.borderedProminent)
                 .tint(.cyan)
             }
         }
@@ -858,6 +989,7 @@ struct PoweredOffScreen: View {
 // MARK: - Fenêtre d'Application Ouverte
 struct OpenedAppWindow: View {
     let app: AnthartiqeAppItem
+    @Binding var selectedWallpaper: FrostWallpaper
     @Binding var wifiEnabled: Bool
     @Binding var bluetoothEnabled: Bool
     @Binding var airplaneMode: Bool
@@ -873,12 +1005,12 @@ struct OpenedAppWindow: View {
             HStack {
                 Label(app.name, systemImage: app.icon)
                     .font(.subheadline.bold())
-                    .foregroundColor(app.accent)
+                    .foregroundColor(.white)
                 Spacer()
                 Button(action: onClose) {
                     Image(systemName: "xmark.circle.fill")
                         .font(.title3)
-                        .foregroundColor(.white.opacity(0.6))
+                        .foregroundColor(.white.opacity(0.75))
                 }
             }
             .padding(.horizontal, 16)
@@ -888,6 +1020,7 @@ struct OpenedAppWindow: View {
             switch app.id {
             case "system":
                 HomeDashboardView(
+                    selectedWallpaper: $selectedWallpaper,
                     wifiEnabled: $wifiEnabled,
                     bluetoothEnabled: $bluetoothEnabled,
                     airplaneMode: $airplaneMode,
@@ -905,15 +1038,114 @@ struct OpenedAppWindow: View {
                     airplaneMode: airplaneMode,
                     systemVolume: systemVolume
                 )
+            case "calc":
+                FrostCalculatorView()
             case "apk":
                 ApkSandboxLauncherView(installedPackages: $installedPackages)
             default:
                 SimulatedPackageView(app: app)
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: 24))
-        .overlay(RoundedRectangle(cornerRadius: 24).stroke(Color.white.opacity(0.14), lineWidth: 1))
+        .background(.ultraThinMaterial)
+        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).stroke(Color.white.opacity(0.24), lineWidth: 1))
         .padding(.horizontal, 10)
+    }
+}
+
+// MARK: - App Calculatrice
+struct FrostCalculatorView: View {
+    @State private var display = "0"
+    @State private var firstNumber: Double = 0
+    @State private var currentOp: String? = nil
+    @State private var resetNext = false
+
+    let rows = [
+        ["C", "±", "%", "÷"],
+        ["7", "8", "9", "×"],
+        ["4", "5", "6", "-"],
+        ["1", "2", "3", "+"],
+        ["0", ".", "="]
+    ]
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Spacer()
+            HStack {
+                Spacer()
+                Text(display)
+                    .font(.system(size: 52, weight: .light))
+                    .foregroundColor(.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+            }
+            .padding(.horizontal)
+
+            ForEach(rows, id: \.self) { row in
+                HStack(spacing: 12) {
+                    ForEach(row, id: \.self) { item in
+                        Button {
+                            tapKey(item)
+                        } label: {
+                            Text(item)
+                                .font(.title2.bold())
+                                .frame(maxWidth: item == "0" ? .infinity : .infinity, minHeight: 58)
+                                .background(buttonColor(for: item))
+                                .foregroundColor(.white)
+                                .clipShape(Capsule())
+                        }
+                    }
+                }
+            }
+        }
+        .padding()
+    }
+
+    func buttonColor(for key: String) -> Color {
+        if ["÷", "×", "-", "+", "="].contains(key) { return .orange }
+        if ["C", "±", "%"].contains(key) { return .white.opacity(0.25) }
+        return .white.opacity(0.14)
+    }
+
+    func tapKey(_ key: String) {
+        switch key {
+        case "C":
+            display = "0"
+            firstNumber = 0
+            currentOp = nil
+        case "±":
+            if let val = Double(display) { display = formatNumber(-val) }
+        case "%":
+            if let val = Double(display) { display = formatNumber(val / 100) }
+        case "÷", "×", "-", "+":
+            firstNumber = Double(display) ?? 0
+            currentOp = key
+            resetNext = true
+        case "=":
+            guard let op = currentOp, let second = Double(display) else { return }
+            let res: Double
+            switch op {
+            case "+": res = firstNumber + second
+            case "-": res = firstNumber - second
+            case "×": res = firstNumber * second
+            case "÷": res = second == 0 ? 0 : firstNumber / second
+            default: res = second
+            }
+            display = formatNumber(res)
+            currentOp = nil
+            resetNext = true
+        default:
+            if resetNext || display == "0" {
+                display = key == "." ? "0." : key
+                resetNext = false
+            } else if !(key == "." && display.contains(".")) {
+                display += key
+            }
+        }
+    }
+
+    func formatNumber(_ value: Double) -> String {
+        value.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(value)) : String(value)
     }
 }
 
@@ -921,6 +1153,7 @@ struct OpenedAppWindow: View {
 struct HomeDashboardView: View {
     let githubRepo = "giulianolackner5-png/IPA-TEST"
 
+    @Binding var selectedWallpaper: FrostWallpaper
     @Binding var wifiEnabled: Bool
     @Binding var bluetoothEnabled: Bool
     @Binding var airplaneMode: Bool
@@ -948,6 +1181,20 @@ struct HomeDashboardView: View {
                         .font(.title3.bold())
                 }
                 .padding(.top, 8)
+
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Apparence & Fond d'écran")
+                        .font(.headline)
+                    Picker("Thème", selection: $selectedWallpaper) {
+                        ForEach(FrostWallpaper.allCases) { wp in
+                            Text(wp.rawValue).tag(wp)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                }
+                .padding()
+                .background(.ultraThinMaterial)
+                .clipShape(RoundedRectangle(cornerRadius: 18))
 
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Connectivité & Alimentation")
@@ -980,8 +1227,8 @@ struct HomeDashboardView: View {
                         Label("Vérifier les mises à jour GitHub", systemImage: "arrow.triangle.2.circlepath")
                             .frame(maxWidth: .infinity)
                             .padding()
-                            .background(Color.cyan.opacity(0.22))
-                            .foregroundColor(.cyan)
+                            .background(Color.cyan.opacity(0.28))
+                            .foregroundColor(.white)
                             .clipShape(RoundedRectangle(cornerRadius: 14))
                     }
                 }
@@ -1110,7 +1357,7 @@ struct NotesToolView: View {
             TextEditor(text: $savedNotes)
                 .scrollContentBackground(.hidden)
                 .padding(12)
-                .background(Color.white.opacity(0.06))
+                .background(Color.white.opacity(0.1))
                 .clipShape(RoundedRectangle(cornerRadius: 16))
                 .padding()
 
@@ -1136,7 +1383,7 @@ struct TerminalView: View {
     @AppStorage("anthartiqe_notes") private var savedNotes: String = ""
     @State private var commandInput: String = ""
     @State private var logs: [String] = [
-        "Anthartiqe Frost Shell v2.0",
+        "Anthartiqe Frost Shell v2.1",
         "Tape 'help' pour afficher les commandes."
     ]
 
@@ -1153,7 +1400,7 @@ struct TerminalView: View {
                 }
                 .padding()
             }
-            .background(Color.black.opacity(0.75))
+            .background(Color.black.opacity(0.6))
             .clipShape(RoundedRectangle(cornerRadius: 16))
 
             HStack {
@@ -1216,10 +1463,10 @@ struct ApkSandboxLauncherView: View {
             VStack(alignment: .leading, spacing: 14) {
                 Text(statusText)
                     .font(.caption)
-                    .foregroundColor(.white.opacity(0.75))
+                    .foregroundColor(.white.opacity(0.85))
                     .padding()
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.white.opacity(0.06))
+                    .background(Color.white.opacity(0.1))
                     .clipShape(RoundedRectangle(cornerRadius: 16))
 
                 Button {
@@ -1228,8 +1475,8 @@ struct ApkSandboxLauncherView: View {
                     Label("Importer un fichier .apk", systemImage: "doc.badge.plus")
                         .frame(maxWidth: .infinity)
                         .padding()
-                        .background(Color.orange.opacity(0.25))
-                        .foregroundColor(.orange)
+                        .background(Color.orange.opacity(0.35))
+                        .foregroundColor(.white)
                         .clipShape(RoundedRectangle(cornerRadius: 16))
                 }
 
@@ -1238,20 +1485,20 @@ struct ApkSandboxLauncherView: View {
                     installedPackages.append(
                         AnthartiqeAppItem(
                             id: "sim_\(UUID().uuidString)",
-                            name: "App Frost #\(num)",
+                            name: "App #\(num)",
                             subtitle: "Module simulé",
                             icon: "sparkles",
-                            accent: .purple,
+                            gradient: [.pink, .purple],
                             packageType: "sim.apk"
                         )
                     )
-                    statusText = "Module 'App Frost #\(num)' ajouté à l'écran d'accueil."
+                    statusText = "Module 'App #\(num)' ajouté à l'écran d'accueil."
                 } label: {
                     Label("Ajouter une app simulée", systemImage: "plus.circle.fill")
                         .frame(maxWidth: .infinity)
                         .padding()
-                        .background(Color.cyan.opacity(0.25))
-                        .foregroundColor(.cyan)
+                        .background(Color.cyan.opacity(0.35))
+                        .foregroundColor(.white)
                         .clipShape(RoundedRectangle(cornerRadius: 16))
                 }
             }
@@ -1259,14 +1506,14 @@ struct ApkSandboxLauncherView: View {
         }
         .fileImporter(isPresented: $showFilePicker, allowedContentTypes: [.data]) { result in
             if case .success(let url) = result {
-                let name = String(url.deletingPathExtension().lastPathComponent.prefix(16))
+                let name = String(url.deletingPathExtension().lastPathComponent.prefix(14))
                 installedPackages.append(
                     AnthartiqeAppItem(
                         id: "apk_\(UUID().uuidString)",
                         name: name,
                         subtitle: "Paquet APK simulé",
                         icon: "shippingbox.fill",
-                        accent: .orange,
+                        gradient: [.orange, .pink],
                         packageType: "sandbox.apk"
                     )
                 )
@@ -1285,17 +1532,17 @@ struct SimulatedPackageView: View {
             Spacer()
             Image(systemName: app.icon)
                 .font(.system(size: 54))
-                .foregroundColor(app.accent)
+                .foregroundColor(.white)
             Text(app.name)
                 .font(.title2.bold())
             Text("Instance isolée Anthartiqe Sandbox")
                 .font(.caption)
-                .foregroundColor(.white.opacity(0.6))
+                .foregroundColor(.white.opacity(0.75))
             Button("Action (\(pulses))") {
                 pulses += 1
             }
             .buttonStyle(.borderedProminent)
-            .tint(app.accent)
+            .tint(.cyan)
             Spacer()
         }
         .padding()
