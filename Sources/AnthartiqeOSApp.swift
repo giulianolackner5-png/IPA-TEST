@@ -2,7 +2,9 @@ import SwiftUI
 import WebKit
 import AVFoundation
 import MediaPlayer
+import PhotosUI
 import UniformTypeIdentifiers
+import Compression
 
 @main
 struct AnthartiqeOSApp: App {
@@ -23,7 +25,7 @@ struct AtelierAppItem: Identifiable, Hashable {
     let packageType: String
 }
 
-// MARK: - Coquille Anthartiqe OS (Design Minimaliste & Raffiné)
+// MARK: - Coquille Anthartiqe OS
 struct AnthartiqeAtelierOS: View {
     @State private var isLocked = false
     @State private var isPoweredOff = false
@@ -42,7 +44,8 @@ struct AnthartiqeAtelierOS: View {
 
     @State private var apps: [AtelierAppItem] = [
         AtelierAppItem(id: "system", name: "Système", icon: "snowflake", tint: .cyan, packageType: "core.aos"),
-        AtelierAppItem(id: "orbit", name: "Orbit", icon: "circle.dotted", tint: .mint, packageType: "game.aos"),
+        AtelierAppItem(id: "web2ipa", name: "Web IPA", icon: "arrow.up.doc", tint: .mint, packageType: "build.aos"),
+        AtelierAppItem(id: "orbit", name: "Orbit", icon: "circle.dotted", tint: .cyan, packageType: "game.aos"),
         AtelierAppItem(id: "browser", name: "Web", icon: "safari", tint: .white, packageType: "net.aos"),
         AtelierAppItem(id: "notes", name: "Notes", icon: "note.text", tint: .cyan, packageType: "doc.aos"),
         AtelierAppItem(id: "terminal", name: "Shell", icon: "terminal", tint: .mint, packageType: "sys.aos"),
@@ -232,7 +235,7 @@ struct AnthartiqeAtelierOS: View {
     }
 }
 
-// MARK: - Fond Velours Sombre Raffiné
+// MARK: - Fond Velours Sombre
 struct VelvetCanvasBackground: View {
     var body: some View {
         ZStack {
@@ -240,10 +243,7 @@ struct VelvetCanvasBackground: View {
                 .ignoresSafeArea()
 
             RadialGradient(
-                colors: [
-                    Color.cyan.opacity(0.11),
-                    Color.clear
-                ],
+                colors: [Color.cyan.opacity(0.11), Color.clear],
                 center: .top,
                 startRadius: 10,
                 endRadius: 420
@@ -309,7 +309,7 @@ struct TopMinimalBar: View {
     }
 }
 
-// MARK: - Écran d'Accueil Épuré
+// MARK: - Écran d'Accueil
 struct MinimalHomeView: View {
     let apps: [AtelierAppItem]
     let wifiOn: Bool
@@ -332,7 +332,6 @@ struct MinimalHomeView: View {
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 24) {
-                // En-tête discret + Horloge
                 VStack(alignment: .leading, spacing: 4) {
                     Text(Date.now, format: .dateTime.weekday(.wide).day().month())
                         .font(.caption)
@@ -343,7 +342,6 @@ struct MinimalHomeView: View {
                 }
                 .padding(.top, 6)
 
-                // Barre d'état compacte sur une ligne
                 HStack {
                     Label(batteryLabel, systemImage: "battery.100")
                     Text("•").foregroundColor(.white.opacity(0.25))
@@ -363,7 +361,6 @@ struct MinimalHomeView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.white.opacity(0.08), lineWidth: 1))
 
-                // Grille d'applications sobres
                 LazyVGrid(columns: columns, spacing: 14) {
                     ForEach(apps) { app in
                         Button {
@@ -416,14 +413,10 @@ struct SidePhysicalButtons: View {
         HStack {
             VStack(spacing: 8) {
                 Button(action: onVolUp) {
-                    Capsule()
-                        .fill(Color.white.opacity(0.22))
-                        .frame(width: 4, height: 36)
+                    Capsule().fill(Color.white.opacity(0.22)).frame(width: 4, height: 36)
                 }
                 Button(action: onVolDown) {
-                    Capsule()
-                        .fill(Color.white.opacity(0.22))
-                        .frame(width: 4, height: 36)
+                    Capsule().fill(Color.white.opacity(0.22)).frame(width: 4, height: 36)
                 }
             }
             .padding(.leading, 3)
@@ -517,12 +510,9 @@ struct MinimalControlSheet: View {
 
             VStack(spacing: 18) {
                 HStack {
-                    Text("Contrôles")
-                        .font(.headline.weight(.medium))
+                    Text("Contrôles").font(.headline.weight(.medium))
                     Spacer()
-                    Button("Fermer", action: onClose)
-                        .font(.subheadline)
-                        .foregroundColor(.cyan)
+                    Button("Fermer", action: onClose).font(.subheadline).foregroundColor(.cyan)
                 }
 
                 HStack(spacing: 10) {
@@ -532,33 +522,21 @@ struct MinimalControlSheet: View {
                 }
 
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Volume • \(Int(volume * 100))%")
-                        .font(.caption)
-                        .foregroundColor(.white.opacity(0.7))
-                    Slider(value: $volume, in: 0...1)
-                        .tint(.cyan)
-                    HiddenVolumeBridge()
-                        .frame(height: 1)
-                        .opacity(0.01)
+                    Text("Volume • \(Int(volume * 100))%").font(.caption).foregroundColor(.white.opacity(0.7))
+                    Slider(value: $volume, in: 0...1).tint(.cyan)
+                    HiddenVolumeBridge().frame(height: 1).opacity(0.01)
                 }
 
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Luminosité • \(Int(brightness * 100))%")
-                        .font(.caption)
-                        .foregroundColor(.white.opacity(0.7))
-                    Slider(value: $brightness, in: 0.25...1.0)
-                        .tint(.white)
+                    Text("Luminosité • \(Int(brightness * 100))%").font(.caption).foregroundColor(.white.opacity(0.7))
+                    Slider(value: $brightness, in: 0.25...1.0).tint(.white)
                 }
 
                 HStack(spacing: 12) {
                     Button("Verrouiller", action: onLock)
-                        .buttonStyle(.bordered)
-                        .tint(.white)
-                        .frame(maxWidth: .infinity)
-
+                        .buttonStyle(.bordered).tint(.white).frame(maxWidth: .infinity)
                     Button("Éteindre", role: .destructive, action: onPower)
-                        .buttonStyle(.borderedProminent)
-                        .frame(maxWidth: .infinity)
+                        .buttonStyle(.borderedProminent).frame(maxWidth: .infinity)
                 }
             }
             .padding(22)
@@ -576,14 +554,10 @@ struct MinimalChipToggle: View {
     @Binding var isOn: Bool
 
     var body: some View {
-        Button {
-            isOn.toggle()
-        } label: {
+        Button { isOn.toggle() } label: {
             VStack(spacing: 6) {
-                Image(systemName: icon)
-                    .font(.body)
-                Text(title)
-                    .font(.caption2.weight(.medium))
+                Image(systemName: icon).font(.body)
+                Text(title).font(.caption2.weight(.medium))
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 12)
@@ -615,13 +589,9 @@ struct SlidePowerOffSheet: View {
 
     var body: some View {
         ZStack {
-            Color.black.opacity(0.88)
-                .ignoresSafeArea()
-
+            Color.black.opacity(0.88).ignoresSafeArea()
             VStack(spacing: 36) {
-                Text("Anthartiqe OS")
-                    .font(.headline.weight(.medium))
-                    .foregroundColor(.white.opacity(0.8))
+                Text("Anthartiqe OS").font(.headline.weight(.medium)).foregroundColor(.white.opacity(0.8))
 
                 ZStack(alignment: .leading) {
                     Capsule()
@@ -629,9 +599,7 @@ struct SlidePowerOffSheet: View {
                         .frame(width: 260, height: 60)
                         .overlay(
                             Text("glisser pour éteindre")
-                                .font(.footnote)
-                                .foregroundColor(.white.opacity(0.6))
-                                .padding(.leading, 40)
+                                .font(.footnote).foregroundColor(.white.opacity(0.6)).padding(.leading, 40)
                         )
 
                     Circle()
@@ -642,28 +610,21 @@ struct SlidePowerOffSheet: View {
                         .offset(x: offsetX)
                         .gesture(
                             DragGesture()
-                                .onChanged { value in
-                                    offsetX = min(200, max(0, value.translation.width))
-                                }
+                                .onChanged { value in offsetX = min(200, max(0, value.translation.width)) }
                                 .onEnded { _ in
-                                    if offsetX > 170 {
-                                        onPowerOff()
-                                    } else {
-                                        withAnimation(.spring()) { offsetX = 0 }
-                                    }
+                                    if offsetX > 170 { onPowerOff() }
+                                    else { withAnimation(.spring()) { offsetX = 0 } }
                                 }
                         )
                 }
 
-                Button("Annuler", action: onCancel)
-                    .font(.subheadline)
-                    .foregroundColor(.white.opacity(0.7))
+                Button("Annuler", action: onCancel).font(.subheadline).foregroundColor(.white.opacity(0.7))
             }
         }
     }
 }
 
-// MARK: - Verrouillage
+// MARK: - Verrouillage & Extinction
 struct MinimalLockView: View {
     let onUnlock: () -> Void
     let onPower: () -> Void
@@ -671,40 +632,24 @@ struct MinimalLockView: View {
     var body: some View {
         ZStack {
             VelvetCanvasBackground()
-
             VStack(spacing: 16) {
                 Spacer()
-                Text(Date.now, format: .dateTime.hour().minute())
-                    .font(.system(size: 64, weight: .ultraLight))
-                Text(Date.now, format: .dateTime.weekday(.wide).day().month())
-                    .font(.subheadline)
-                    .foregroundColor(.white.opacity(0.6))
-
+                Text(Date.now, format: .dateTime.hour().minute()).font(.system(size: 64, weight: .ultraLight))
+                Text(Date.now, format: .dateTime.weekday(.wide).day().month()).font(.subheadline).foregroundColor(.white.opacity(0.6))
                 Spacer()
-
-                Button("Déverrouiller", action: onUnlock)
-                    .buttonStyle(.bordered)
-                    .tint(.cyan)
-
-                Button("Éteindre", action: onPower)
-                    .font(.caption)
-                    .foregroundColor(.white.opacity(0.5))
-                    .padding(.bottom, 24)
+                Button("Déverrouiller", action: onUnlock).buttonStyle(.bordered).tint(.cyan)
+                Button("Éteindre", action: onPower).font(.caption).foregroundColor(.white.opacity(0.5)).padding(.bottom, 24)
             }
         }
     }
 }
 
-// MARK: - Éteint
 struct CleanPowerOffView: View {
     let onBoot: () -> Void
-
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
-            Button("Allumer", action: onBoot)
-                .font(.footnote.weight(.medium))
-                .foregroundColor(.white.opacity(0.45))
+            Button("Allumer", action: onBoot).font(.footnote.weight(.medium)).foregroundColor(.white.opacity(0.45))
         }
     }
 }
@@ -739,13 +684,9 @@ struct MinimalAppHost: View {
 
             switch app.id {
             case "system":
-                SystemAtelierView(
-                    wifiOn: $wifiOn,
-                    bluetoothOn: $bluetoothOn,
-                    airplaneOn: $airplaneOn,
-                    onLock: onLock,
-                    onPower: onPower
-                )
+                SystemAtelierView(wifiOn: $wifiOn, bluetoothOn: $bluetoothOn, airplaneOn: $airplaneOn, onLock: onLock, onPower: onPower)
+            case "web2ipa":
+                WebToIPAView()
             case "orbit":
                 NeonOrbitGameView()
             case "browser":
@@ -753,12 +694,7 @@ struct MinimalAppHost: View {
             case "notes":
                 NotesToolView()
             case "terminal":
-                TerminalView(
-                    wifiOn: wifiOn,
-                    bluetoothOn: bluetoothOn,
-                    airplaneOn: airplaneOn,
-                    volume: volume
-                )
+                TerminalView(wifiOn: wifiOn, bluetoothOn: bluetoothOn, airplaneOn: airplaneOn, volume: volume)
             case "calc":
                 MinimalCalculatorView()
             case "apk":
@@ -774,16 +710,312 @@ struct MinimalAppHost: View {
     }
 }
 
+// MARK: - App Intégrée : Web (.html) -> IPA
+struct WebToIPAView: View {
+    @State private var appName = "AnthartiqeWebApp"
+    @State private var bundleID = "com.anthartiqeos.webapp\(Int.random(in: 100...999))"
+    @State private var selectedHTMLURL: URL? = nil
+    @State private var showHTMLPicker = false
+
+    @State private var selectedPhoto: PhotosPickerItem? = nil
+    @State private var iconImage: UIImage? = nil
+
+    @State private var generatedIPA: URL? = nil
+    @State private var showShare = false
+    @State private var status = "Choisis un fichier .html pour générer l'archive .ipa."
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Button {
+                    showHTMLPicker = true
+                } label: {
+                    HStack {
+                        Image(systemName: "doc.text")
+                        Text(selectedHTMLURL?.lastPathComponent ?? "Choisir un fichier .html")
+                            .lineLimit(1)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 10)
+                }
+                .buttonStyle(.bordered)
+                .tint(.cyan)
+
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Nom de l'app").font(.caption).foregroundColor(.white.opacity(0.6))
+                    TextField("Nom", text: $appName).textFieldStyle(.roundedBorder)
+                }
+
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Bundle ID").font(.caption).foregroundColor(.white.opacity(0.6))
+                    TextField("com.anthartiqeos.app", text: $bundleID)
+                        .textFieldStyle(.roundedBorder)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled(true)
+                }
+
+                HStack(spacing: 12) {
+                    if let iconImage {
+                        Image(uiImage: iconImage)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: 48, height: 48)
+                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                    } else {
+                        RoundedRectangle(cornerRadius: 12)
+                            .fill(Color.white.opacity(0.06))
+                            .frame(width: 48, height: 48)
+                            .overlay(Image(systemName: "photo").foregroundColor(.white.opacity(0.5)))
+                    }
+
+                    PhotosPicker(selection: $selectedPhoto, matching: .images) {
+                        Text(iconImage == nil ? "Choisir une icône" : "Changer l'icône")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(.white)
+                }
+
+                Button {
+                    buildIPAFile()
+                } label: {
+                    Text("Générer l'IPA")
+                        .fontWeight(.semibold)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 10)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.mint)
+                .foregroundColor(.black)
+                .disabled(selectedHTMLURL == nil)
+
+                if let ipa = generatedIPA {
+                    ShareLink(item: ipa) {
+                        Label("Partager vers KSign / Fichiers", systemImage: "square.and.arrow.up")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(.cyan)
+                }
+
+                Text(status)
+                    .font(.caption)
+                    .foregroundColor(.white.opacity(0.7))
+            }
+            .padding()
+        }
+        .fileImporter(isPresented: $showHTMLPicker, allowedContentTypes: [.html], allowsMultipleSelection: false) { res in
+            if case .success(let urls) = res, let url = urls.first {
+                selectedHTMLURL = url
+                status = "Prêt : \(url.lastPathComponent)"
+            }
+        }
+        .onChange(of: selectedPhoto) { item in
+            guard let item else { return }
+            Task {
+                if let data = try? await item.loadTransferable(type: Data.self),
+                   let img = UIImage(data: data) {
+                    await MainActor.run { iconImage = img }
+                }
+            }
+        }
+        .sheet(isPresented: $showShare) {
+            if let ipa = generatedIPA {
+                ShareSheetView(items: [ipa])
+            }
+        }
+    }
+
+    private func buildIPAFile() {
+        guard let htmlURL = selectedHTMLURL else { return }
+        let fm = FileManager.default
+        let cleanName = appName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "AnthartiqeWebApp" : appName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let safeFileName = cleanName.replacingOccurrences(of: "[^A-Za-z0-9_-]", with: "_", options: .regularExpression)
+
+        do {
+            let workDir = fm.temporaryDirectory.appendingPathComponent("AnthartiqeIPA", isDirectory: true)
+            if fm.fileExists(atPath: workDir.path) { try fm.removeItem(at: workDir) }
+            try fm.createDirectory(at: workDir, withIntermediateDirectories: true)
+
+            let payloadRoot = workDir.appendingPathComponent("Payload", isDirectory: true)
+            let appBundle = payloadRoot.appendingPathComponent("\(safeFileName).app", isDirectory: true)
+            try fm.createDirectory(at: appBundle, withIntermediateDirectories: true)
+
+            let accessing = htmlURL.startAccessingSecurityScopedResource()
+            defer { if accessing { htmlURL.stopAccessingSecurityScopedResource() } }
+
+            let htmlData = try Data(contentsOf: htmlURL)
+            try htmlData.write(to: appBundle.appendingPathComponent("index.html"))
+
+            var plist: [String: Any] = [
+                "CFBundleDisplayName": cleanName,
+                "CFBundleName": safeFileName,
+                "CFBundleExecutable": safeFileName,
+                "CFBundleIdentifier": bundleID.isEmpty ? "com.anthartiqeos.webapp" : bundleID,
+                "CFBundleShortVersionString": "1.0",
+                "CFBundleVersion": "1",
+                "CFBundlePackageType": "APPL",
+                "MinimumOSVersion": "15.0"
+            ]
+
+            if let iconImage {
+                for (px, filename) in [(120, "AppIcon60x60@2x.png"), (180, "AppIcon60x60@3x.png")] {
+                    let renderer = UIGraphicsImageRenderer(size: CGSize(width: px, height: px))
+                    let png = renderer.image { _ in iconImage.draw(in: CGRect(x: 0, y: 0, width: px, height: px)) }.pngData()
+                    if let png { try png.write(to: appBundle.appendingPathComponent(filename)) }
+                }
+                plist["CFBundleIcons"] = [
+                    "CFBundlePrimaryIcon": [
+                        "CFBundleIconName": "AppIcon",
+                        "CFBundleIconFiles": ["AppIcon60x60"]
+                    ]
+                ]
+            }
+
+            let plistData = try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
+            try plistData.write(to: appBundle.appendingPathComponent("Info.plist"))
+
+            let docsDir = try fm.url(for: .documentDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+            let finalIPA = docsDir.appendingPathComponent("\(safeFileName).ipa")
+            if fm.fileExists(atPath: finalIPA.path) { try fm.removeItem(at: finalIPA) }
+
+            let zipData = try StoredZipArchiveBuilder.buildZip(fromRoot: payloadRoot, baseDirectory: workDir)
+            try zipData.write(to: finalIPA, options: .atomic)
+
+            generatedIPA = finalIPA
+            status = "Fichier généré : \(finalIPA.lastPathComponent) (prêt pour KSign)"
+            showShare = true
+        } catch {
+            status = "Erreur : \(error.localizedDescription)"
+        }
+    }
+}
+
+private struct ShareSheetView: UIViewControllerRepresentable {
+    let items: [Any]
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: items, applicationActivities: nil)
+    }
+    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
+}
+
+private enum StoredZipArchiveBuilder {
+    private struct ZipEntry {
+        let path: String
+        let data: Data
+        let crc32: UInt32
+        var localHeaderOffset: UInt32 = 0
+    }
+
+    static func buildZip(fromRoot rootURL: URL, baseDirectory: URL) throws -> Data {
+        let fm = FileManager.default
+        let enumerator = fm.enumerator(at: rootURL, includingPropertiesForKeys: [.isDirectoryKey])
+        var entries: [ZipEntry] = []
+
+        while let fileURL = enumerator?.nextObject() as? URL {
+            let values = try fileURL.resourceValues(forKeys: [.isDirectoryKey])
+            if values.isDirectory == true { continue }
+
+            let fullPath = fileURL.standardizedFileURL.path
+            let basePath = baseDirectory.standardizedFileURL.path
+            var relPath = String(fullPath.dropFirst(basePath.count))
+            if relPath.hasPrefix("/") { relPath.removeFirst() }
+
+            let data = try Data(contentsOf: fileURL)
+            entries.append(ZipEntry(path: relPath, data: data, crc32: computeCRC32(data)))
+        }
+
+        var archive = Data()
+        var centralDirectory = Data()
+
+        for index in entries.indices {
+            entries[index].localHeaderOffset = UInt32(archive.count)
+            let entry = entries[index]
+            let nameData = Data(entry.path.utf8)
+
+            appendUInt32(&archive, 0x04034b50)
+            appendUInt16(&archive, 20)
+            appendUInt16(&archive, 0x0800)
+            appendUInt16(&archive, 0)
+            appendUInt16(&archive, 0)
+            appendUInt16(&archive, 0x0021)
+            appendUInt32(&archive, entry.crc32)
+            appendUInt32(&archive, UInt32(entry.data.count))
+            appendUInt32(&archive, UInt32(entry.data.count))
+            appendUInt16(&archive, UInt16(nameData.count))
+            appendUInt16(&archive, 0)
+            archive.append(nameData)
+            archive.append(entry.data)
+
+            appendUInt32(¢ralDirectory, 0x02014b50)
+            appendUInt16(¢ralDirectory, 20)
+            appendUInt16(¢ralDirectory, 20)
+            appendUInt16(¢ralDirectory, 0x0800)
+            appendUInt16(¢ralDirectory, 0)
+            appendUInt16(¢ralDirectory, 0)
+            appendUInt16(¢ralDirectory, 0x0021)
+            appendUInt32(¢ralDirectory, entry.crc32)
+            appendUInt32(¢ralDirectory, UInt32(entry.data.count))
+            appendUInt32(¢ralDirectory, UInt32(entry.data.count))
+            appendUInt16(¢ralDirectory, UInt16(nameData.count))
+            appendUInt16(¢ralDirectory, 0)
+            appendUInt16(¢ralDirectory, 0)
+            appendUInt16(¢ralDirectory, 0)
+            appendUInt16(¢ralDirectory, 0)
+            appendUInt32(¢ralDirectory, 0)
+            appendUInt32(¢ralDirectory, entry.localHeaderOffset)
+            centralDirectory.append(nameData)
+        }
+
+        let centralDirOffset = UInt32(archive.count)
+        let centralDirSize = UInt32(centralDirectory.count)
+        archive.append(centralDirectory)
+
+        appendUInt32(&archive, 0x06054b50)
+        appendUInt16(&archive, 0)
+        appendUInt16(&archive, 0)
+        appendUInt16(&archive, UInt16(entries.count))
+        appendUInt16(&archive, UInt16(entries.count))
+        appendUInt32(&archive, centralDirSize)
+        appendUInt32(&archive, centralDirOffset)
+        appendUInt16(&archive, 0)
+
+        return archive
+    }
+
+    private static func appendUInt16(_ data: inout Data, _ value: UInt16) {
+        var le = value.littleEndian
+        withUnsafeBytes(of: &le) { data.append(contentsOf: $0) }
+    }
+
+    private static func appendUInt32(_ data: inout Data, _ value: UInt32) {
+        var le = value.littleEndian
+        withUnsafeBytes(of: &le) { data.append(contentsOf: $0) }
+    }
+
+    private static func computeCRC32(_ data: Data) -> UInt32 {
+        var crc: UInt32 = 0xFFFF_FFFF
+        for byte in data {
+            crc ^= UInt32(byte)
+            for _ in 0..<8 {
+                let mask = (crc & 1) == 0 ? UInt32(0) : UInt32(0xEDB8_8320)
+                crc = (crc >> 1) ^ mask
+            }
+        }
+        return ~crc
+    }
+}
+
 // MARK: - Jeu Minimaliste : Neon Orbit
 struct NeonOrbitGameView: View {
     struct Hazard: Identifiable {
         let id = UUID()
-        var angle: Double // degrés 0..<360
+        var angle: Double
         var radius: CGFloat
     }
 
     @AppStorage("orbit_best_score") private var bestScore: Int = 0
-    @State private var playerAngle: Double = 270 // en haut
+    @State private var playerAngle: Double = 270
     @State private var hazards: [Hazard] = []
     @State private var score: Int = 0
     @State private var playing: Bool = false
@@ -794,13 +1026,9 @@ struct NeonOrbitGameView: View {
     var body: some View {
         VStack(spacing: 16) {
             HStack {
-                Text("SCORE \(score)")
-                    .font(.system(.caption, design: .monospaced).weight(.semibold))
-                    .foregroundColor(.mint)
+                Text("SCORE \(score)").font(.system(.caption, design: .monospaced).weight(.semibold)).foregroundColor(.mint)
                 Spacer()
-                Text("RECORD \(bestScore)")
-                    .font(.system(.caption, design: .monospaced).weight(.semibold))
-                    .foregroundColor(.white.opacity(0.65))
+                Text("RECORD \(bestScore)").font(.system(.caption, design: .monospaced).weight(.semibold)).foregroundColor(.white.opacity(0.65))
             }
             .padding(.horizontal, 20)
             .padding(.top, 14)
@@ -809,53 +1037,38 @@ struct NeonOrbitGameView: View {
                 let center = CGPoint(x: geo.size.width / 2, y: geo.size.height / 2)
 
                 ZStack {
-                    // Cercle d'orbite fin
                     Circle()
                         .stroke(Color.white.opacity(0.14), lineWidth: 1.5)
                         .frame(width: orbitRadius * 2, height: orbitRadius * 2)
                         .position(center)
 
-                    // Point central
                     Circle()
                         .fill(Color.white.opacity(0.2))
                         .frame(width: 10, height: 10)
                         .position(center)
 
-                    // Obstacles qui se rapprochent du centre
                     ForEach(hazards) { h in
                         let rad = h.angle * .pi / 180
-                        let x = center.x + cos(rad) * h.radius
-                        let y = center.y + sin(rad) * h.radius
-
                         Circle()
                             .fill(Color.cyan)
                             .frame(width: 12, height: 12)
-                            .position(x: x, y: y)
+                            .position(x: center.x + cos(rad) * h.radius, y: center.y + sin(rad) * h.radius)
                     }
 
-                    // Joueur sur l'orbite
                     let pRad = playerAngle * .pi / 180
-                    let px = center.x + cos(pRad) * orbitRadius
-                    let py = center.y + sin(pRad) * orbitRadius
-
                     Circle()
                         .fill(Color.mint)
                         .frame(width: 18, height: 18)
-                        .position(x: px, y: py)
+                        .position(x: center.x + cos(pRad) * orbitRadius, y: center.y + sin(pRad) * orbitRadius)
 
                     if !playing {
                         VStack(spacing: 12) {
                             Text(gameOver ? "TOUCHÉ" : "NEON ORBIT")
-                                .font(.system(.headline, design: .monospaced))
-                                .tracking(2)
+                                .font(.system(.headline, design: .monospaced)).tracking(2)
                             Text(gameOver ? "Score : \(score)" : "Glisse pour tourner autour de l'anneau")
-                                .font(.caption)
-                                .foregroundColor(.white.opacity(0.65))
-                            Button(gameOver ? "Rejouer" : "Jouer") {
-                                start()
-                            }
-                            .buttonStyle(.borderedProminent)
-                            .tint(.mint)
+                                .font(.caption).foregroundColor(.white.opacity(0.65))
+                            Button(gameOver ? "Rejouer" : "Jouer") { start() }
+                                .buttonStyle(.borderedProminent).tint(.mint)
                         }
                         .padding(24)
                         .background(Color(red: 0.07, green: 0.09, blue: 0.13))
@@ -865,11 +1078,10 @@ struct NeonOrbitGameView: View {
                 }
                 .contentShape(Rectangle())
                 .gesture(
-                    DragGesture()
-                        .onChanged { value in
-                            guard playing else { return }
-                            playerAngle += Double(value.velocity.width) * 0.004
-                        }
+                    DragGesture().onChanged { value in
+                        guard playing else { return }
+                        playerAngle += Double(value.velocity.width) * 0.004
+                    }
                 )
                 .task(id: playing) {
                     guard playing else { return }
@@ -909,32 +1121,17 @@ struct NeonOrbitGameView: View {
             }
 
             HStack(spacing: 12) {
-                Button("Tourner gauche") {
-                    if playing { playerAngle -= 24 }
-                }
-                .buttonStyle(.bordered)
-                .tint(.white)
-                .frame(maxWidth: .infinity)
-
-                Button("Tourner droite") {
-                    if playing { playerAngle += 24 }
-                }
-                .buttonStyle(.bordered)
-                .tint(.white)
-                .frame(maxWidth: .infinity)
+                Button("Tourner gauche") { if playing { playerAngle -= 24 } }
+                    .buttonStyle(.bordered).tint(.white).frame(maxWidth: .infinity)
+                Button("Tourner droite") { if playing { playerAngle += 24 } }
+                    .buttonStyle(.bordered).tint(.white).frame(maxWidth: .infinity)
             }
-            .font(.caption.weight(.medium))
-            .padding(.horizontal, 20)
-            .padding(.bottom, 16)
+            .font(.caption.weight(.medium)).padding(.horizontal, 20).padding(.bottom, 16)
         }
     }
 
     private func start() {
-        score = 0
-        playerAngle = 270
-        hazards = []
-        gameOver = false
-        playing = true
+        score = 0; playerAngle = 270; hazards = []; gameOver = false; playing = true
     }
 
     private func normalizeAngle(_ deg: Double) -> Double {
@@ -969,11 +1166,8 @@ struct SystemAtelierView: View {
         ScrollView {
             VStack(spacing: 16) {
                 VStack(spacing: 4) {
-                    Text("Anthartiqe OS")
-                        .font(.title3.weight(.semibold))
-                    Text("Version \(currentVersion)")
-                        .font(.caption)
-                        .foregroundColor(.white.opacity(0.55))
+                    Text("Anthartiqe OS").font(.title3.weight(.semibold))
+                    Text("Version \(currentVersion)").font(.caption).foregroundColor(.white.opacity(0.55))
                 }
                 .padding(.top, 12)
 
@@ -982,42 +1176,26 @@ struct SystemAtelierView: View {
                     Toggle("Wi-Fi", isOn: $wifiOn)
                     Toggle("Bluetooth", isOn: $bluetoothOn)
                 }
-                .padding()
-                .background(Color.white.opacity(0.04))
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .padding().background(Color.white.opacity(0.04)).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
 
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("Mises à jour")
-                        .font(.subheadline.weight(.semibold))
-                    Text(status)
-                        .font(.caption)
-                        .foregroundColor(.cyan)
-
-                    Button("Vérifier sur GitHub", action: checkUpdates)
-                        .buttonStyle(.bordered)
-                        .tint(.cyan)
+                    Text("Mises à jour").font(.subheadline.weight(.semibold))
+                    Text(status).font(.caption).foregroundColor(.cyan)
+                    Button("Vérifier sur GitHub", action: checkUpdates).buttonStyle(.bordered).tint(.cyan)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding()
-                .background(Color.white.opacity(0.04))
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .padding().background(Color.white.opacity(0.04)).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
 
                 HStack(spacing: 12) {
-                    Button("Verrouiller", action: onLock)
-                        .buttonStyle(.bordered)
-                        .frame(maxWidth: .infinity)
-                    Button("Éteindre", role: .destructive, action: onPower)
-                        .buttonStyle(.borderedProminent)
-                        .frame(maxWidth: .infinity)
+                    Button("Verrouiller", action: onLock).buttonStyle(.bordered).frame(maxWidth: .infinity)
+                    Button("Éteindre", role: .destructive, action: onPower).buttonStyle(.borderedProminent).frame(maxWidth: .infinity)
                 }
             }
             .padding()
         }
         .alert("Mise à jour v\(latestVersion)", isPresented: $updateAvailable) {
             Button("Télécharger") {
-                if let url = URL(string: downloadURL) {
-                    UIApplication.shared.open(url)
-                }
+                if let url = URL(string: downloadURL) { UIApplication.shared.open(url) }
             }
             Button("Fermer", role: .cancel) {}
         } message: {
@@ -1033,19 +1211,12 @@ struct SystemAtelierView: View {
 
         URLSession.shared.dataTask(with: req) { data, response, error in
             DispatchQueue.main.async {
-                if let error = error {
-                    status = "Erreur : \(error.localizedDescription)"
-                    return
-                }
-                guard let http = response as? HTTPURLResponse,
-                      (200...299).contains(http.statusCode),
-                      let data = data,
-                      let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                if let error = error { status = "Erreur : \(error.localizedDescription)"; return }
+                guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode),
+                      let data = data, let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                       let tag = json["tag_name"] as? String else {
-                    status = "Aucune release publiée."
-                    return
+                    status = "Aucune release publiée."; return
                 }
-
                 let clean = tag.replacingOccurrences(of: "v", with: "")
                 if clean.compare(currentVersion, options: .numeric) == .orderedDescending {
                     latestVersion = clean
@@ -1067,7 +1238,7 @@ struct SystemAtelierView: View {
     }
 }
 
-// MARK: - Calculatrice Minimaliste
+// MARK: - Calculatrice
 struct MinimalCalculatorView: View {
     @State private var display = "0"
     @State private var firstValue: Double = 0
@@ -1087,19 +1258,14 @@ struct MinimalCalculatorView: View {
             Spacer()
             HStack {
                 Spacer()
-                Text(display)
-                    .font(.system(size: 46, weight: .light, design: .rounded))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
+                Text(display).font(.system(size: 46, weight: .light, design: .rounded)).lineLimit(1).minimumScaleFactor(0.5)
             }
             .padding(.horizontal)
 
             ForEach(grid, id: \.self) { row in
                 HStack(spacing: 10) {
                     ForEach(row, id: \.self) { key in
-                        Button {
-                            press(key)
-                        } label: {
+                        Button { press(key) } label: {
                             Text(key)
                                 .font(.title3.weight(.medium))
                                 .frame(maxWidth: .infinity, minHeight: 52)
@@ -1116,18 +1282,10 @@ struct MinimalCalculatorView: View {
 
     func press(_ key: String) {
         switch key {
-        case "C":
-            display = "0"
-            firstValue = 0
-            op = nil
-        case "±":
-            if let v = Double(display) { display = fmt(-v) }
-        case "%":
-            if let v = Double(display) { display = fmt(v / 100) }
-        case "÷", "×", "-", "+":
-            firstValue = Double(display) ?? 0
-            op = key
-            clearNext = true
+        case "C": display = "0"; firstValue = 0; op = nil
+        case "±": if let v = Double(display) { display = fmt(-v) }
+        case "%": if let v = Double(display) { display = fmt(v / 100) }
+        case "÷", "×", "-", "+": firstValue = Double(display) ?? 0; op = key; clearNext = true
         case "=":
             guard let activeOp = op, let second = Double(display) else { return }
             let result: Double
@@ -1138,16 +1296,10 @@ struct MinimalCalculatorView: View {
             case "÷": result = second == 0 ? 0 : firstValue / second
             default: result = second
             }
-            display = fmt(result)
-            op = nil
-            clearNext = true
+            display = fmt(result); op = nil; clearNext = true
         default:
-            if clearNext || display == "0" {
-                display = key == "." ? "0." : key
-                clearNext = false
-            } else if !(key == "." && display.contains(".")) {
-                display += key
-            }
+            if clearNext || display == "0" { display = key == "." ? "0." : key; clearNext = false }
+            else if !(key == "." && display.contains(".")) { display += key }
         }
     }
 
@@ -1165,16 +1317,10 @@ struct WebBrowserView: View {
         VStack(spacing: 0) {
             HStack {
                 TextField("URL ou recherche", text: $urlText)
-                    .textFieldStyle(.roundedBorder)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled(true)
-                    .onSubmit(go)
-                Button("Aller", action: go)
-                    .font(.caption.weight(.semibold))
-                    .foregroundColor(.cyan)
+                    .textFieldStyle(.roundedBorder).textInputAutocapitalization(.never).autocorrectionDisabled(true).onSubmit(go)
+                Button("Aller", action: go).font(.caption.weight(.semibold)).foregroundColor(.cyan)
             }
             .padding(10)
-
             WebViewContainer(url: currentURL)
         }
     }
@@ -1183,17 +1329,13 @@ struct WebBrowserView: View {
         var raw = urlText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !raw.isEmpty else { return }
         if !raw.hasPrefix("http://") && !raw.hasPrefix("https://") {
-            if raw.contains(".") && !raw.contains(" ") {
-                raw = "https://" + raw
-            } else {
+            if raw.contains(".") && !raw.contains(" ") { raw = "https://" + raw }
+            else {
                 let q = raw.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
                 raw = "https://www.google.com/search?q=\(q)"
             }
         }
-        if let u = URL(string: raw) {
-            currentURL = u
-            urlText = u.absoluteString
-        }
+        if let u = URL(string: raw) { currentURL = u; urlText = u.absoluteString }
     }
 }
 
@@ -1201,31 +1343,21 @@ struct WebViewContainer: UIViewRepresentable {
     let url: URL
     func makeUIView(context: Context) -> WKWebView { WKWebView() }
     func updateUIView(_ uiView: WKWebView, context: Context) {
-        if uiView.url != url {
-            uiView.load(URLRequest(url: url))
-        }
+        if uiView.url != url { uiView.load(URLRequest(url: url)) }
     }
 }
 
 // MARK: - Notes
 struct NotesToolView: View {
     @AppStorage("anthartiqe_notes") private var notes: String = ""
-
     var body: some View {
         VStack {
             TextEditor(text: $notes)
-                .scrollContentBackground(.hidden)
-                .padding(10)
-                .background(Color.white.opacity(0.05))
-                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .padding()
-
+                .scrollContentBackground(.hidden).padding(10)
+                .background(Color.white.opacity(0.05)).clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous)).padding()
             HStack {
                 Spacer()
-                Button("Effacer", role: .destructive) { notes = "" }
-                    .font(.caption)
-                    .padding(.horizontal)
-                    .padding(.bottom, 10)
+                Button("Effacer", role: .destructive) { notes = "" }.font(.caption).padding(.horizontal).padding(.bottom, 10)
             }
         }
     }
@@ -1233,45 +1365,30 @@ struct NotesToolView: View {
 
 // MARK: - Terminal
 struct TerminalView: View {
-    let wifiOn: Bool
-    let bluetoothOn: Bool
-    let airplaneOn: Bool
-    let volume: Float
-
+    let wifiOn: Bool; let bluetoothOn: Bool; let airplaneOn: Bool; let volume: Float
     @AppStorage("anthartiqe_notes") private var notes: String = ""
     @State private var input = ""
-    @State private var lines: [String] = [
-        "Anthartiqe Shell — tape 'help'"
-    ]
+    @State private var lines: [String] = ["Anthartiqe Shell — tape 'help'"]
 
     var body: some View {
         VStack(spacing: 10) {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 6) {
                     ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
-                        Text(line)
-                            .font(.system(.caption, design: .monospaced))
+                        Text(line).font(.system(.caption, design: .monospaced))
                             .foregroundColor(line.hasPrefix(">") ? .cyan : .white.opacity(0.85))
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
                 .padding()
             }
-            .background(Color.black.opacity(0.5))
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .background(Color.black.opacity(0.5)).clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
 
             HStack {
-                Text("$")
-                    .font(.system(.body, design: .monospaced))
-                    .foregroundColor(.cyan)
+                Text("$").font(.system(.body, design: .monospaced)).foregroundColor(.cyan)
                 TextField("Commande", text: $input)
-                    .font(.system(.body, design: .monospaced))
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled(true)
-                    .onSubmit(run)
-                Button("OK", action: run)
-                    .buttonStyle(.bordered)
-                    .tint(.cyan)
+                    .font(.system(.body, design: .monospaced)).textInputAutocapitalization(.never).autocorrectionDisabled(true).onSubmit(run)
+                Button("OK", action: run).buttonStyle(.bordered).tint(.cyan)
             }
         }
         .padding()
@@ -1280,31 +1397,21 @@ struct TerminalView: View {
     func run() {
         let cmdLine = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cmdLine.isEmpty else { return }
-        lines.append("> \(cmdLine)")
-        input = ""
-
+        lines.append("> \(cmdLine)"); input = ""
         let parts = cmdLine.split(separator: " ", maxSplits: 1).map(String.init)
-        let cmd = parts[0].lowercased()
-        let arg = parts.count > 1 ? parts[1] : ""
+        let cmd = parts[0].lowercased(); let arg = parts.count > 1 ? parts[1] : ""
 
         switch cmd {
-        case "help":
-            lines.append("help, ver, sysinfo, state, echo <txt>, notes, clear")
+        case "help": lines.append("help, ver, sysinfo, state, echo <txt>, notes, clear")
         case "ver":
             let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
             lines.append("Anthartiqe OS v\(v)")
-        case "sysinfo":
-            lines.append("\(UIDevice.current.model) • iOS \(UIDevice.current.systemVersion)")
-        case "state":
-            lines.append("Avion:\(airplaneOn) WiFi:\(wifiOn) BT:\(bluetoothOn) Vol:\(Int(volume * 100))%")
-        case "echo":
-            lines.append(arg)
-        case "notes":
-            lines.append(notes.isEmpty ? "(Vide)" : notes)
-        case "clear":
-            lines.removeAll()
-        default:
-            lines.append("Inconnu : \(cmd)")
+        case "sysinfo": lines.append("\(UIDevice.current.model) • iOS \(UIDevice.current.systemVersion)")
+        case "state": lines.append("Avion:\(airplaneOn) WiFi:\(wifiOn) BT:\(bluetoothOn) Vol:\(Int(volume * 100))%")
+        case "echo": lines.append(arg)
+        case "notes": lines.append(notes.isEmpty ? "(Vide)" : notes)
+        case "clear": lines.removeAll()
+        default: lines.append("Inconnu : \(cmd)")
         }
     }
 }
@@ -1318,52 +1425,26 @@ struct ApkSandboxView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text(info)
-                    .font(.caption)
-                    .foregroundColor(.white.opacity(0.75))
-                    .padding()
+                Text(info).font(.caption).foregroundColor(.white.opacity(0.75)).padding()
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.white.opacity(0.05))
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .background(Color.white.opacity(0.05)).clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
 
-                Button("Importer un .apk") {
-                    pickerOpen = true
-                }
-                .buttonStyle(.bordered)
-                .tint(.cyan)
-                .frame(maxWidth: .infinity)
+                Button("Importer un .apk") { pickerOpen = true }
+                    .buttonStyle(.bordered).tint(.cyan).frame(maxWidth: .infinity)
 
                 Button("Ajouter une app simulée") {
                     let idx = apps.count + 1
-                    apps.append(
-                        AtelierAppItem(
-                            id: "sim_\(UUID().uuidString)",
-                            name: "Module \(idx)",
-                            icon: "app",
-                            tint: .mint,
-                            packageType: "sim.apk"
-                        )
-                    )
+                    apps.append(AtelierAppItem(id: "sim_\(UUID().uuidString)", name: "Module \(idx)", icon: "app", tint: .mint, packageType: "sim.apk"))
                     info = "Module \(idx) ajouté à l'accueil."
                 }
-                .buttonStyle(.bordered)
-                .tint(.white)
-                .frame(maxWidth: .infinity)
+                .buttonStyle(.bordered).tint(.white).frame(maxWidth: .infinity)
             }
             .padding()
         }
         .fileImporter(isPresented: $pickerOpen, allowedContentTypes: [.data]) { result in
             if case .success(let url) = result {
                 let name = String(url.deletingPathExtension().lastPathComponent.prefix(14))
-                apps.append(
-                    AtelierAppItem(
-                        id: "apk_\(UUID().uuidString)",
-                        name: name,
-                        icon: "shippingbox",
-                        tint: .cyan,
-                        packageType: "sandbox.apk"
-                    )
-                )
+                apps.append(AtelierAppItem(id: "apk_\(UUID().uuidString)", name: name, icon: "shippingbox", tint: .cyan, packageType: "sandbox.apk"))
                 info = "Paquet '\(url.lastPathComponent)' ajouté."
             }
         }
@@ -1377,17 +1458,10 @@ struct SimulatedAppView: View {
     var body: some View {
         VStack(spacing: 16) {
             Spacer()
-            Image(systemName: app.icon)
-                .font(.system(size: 44))
-                .foregroundColor(app.tint)
-            Text(app.name)
-                .font(.title3.weight(.semibold))
-            Text(app.packageType)
-                .font(.caption)
-                .foregroundColor(.white.opacity(0.5))
-            Button("Tester (\(count))") { count += 1 }
-                .buttonStyle(.bordered)
-                .tint(app.tint)
+            Image(systemName: app.icon).font(.system(size: 44)).foregroundColor(app.tint)
+            Text(app.name).font(.title3.weight(.semibold))
+            Text(app.packageType).font(.caption).foregroundColor(.white.opacity(0.5))
+            Button("Tester (\(count))") { count += 1 }.buttonStyle(.bordered).tint(app.tint)
             Spacer()
         }
     }
